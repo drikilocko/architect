@@ -172,6 +172,7 @@ window.I18N_EN = {
 "Garantie & Suivi": "Warranty & Follow-up",
 "Gestion de la Sécurité": "Safety Management",
 "Grand Luxe": "Ultimate Luxury",
+"Granit": "Granite",
 "Granit Chocolat": "Chocolate Granite",
 "Granit Doré": "Golden Granite",
 "Granit Exclusif": "Exclusive Granite",
