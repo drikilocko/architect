@@ -927,7 +927,7 @@ const handleSequencedScroll = (scrollPos) => {
     if (scrollDot) {
         const maxScroll = cachedMetrics.docHeight - cachedMetrics.windowHeight;
         const pct = maxScroll > 0 ? Math.min(scrollPos / maxScroll, 1) * 100 : 0;
-        scrollDot.style.top = `${pct}%`;
+        scrollDot.style.transform = `translate(-50%, ${pct.toFixed(2)}vh)`; // GPU, no layout (track is 100vh)
     }
 
     // PHASE 1: Video Expansion
@@ -1300,9 +1300,12 @@ const initMarbleHoverBackground = () => {
 };
 
 // ===================== FLIP "GHOST" (image grows from its card to the full view) =====================
-// One fixed layer (the ghost) is placed ONCE at the final (big) size; the trip only
-// animates transform + clip-path (GPU, no layout). The inner image keeps its real
-// size and gets a counter-scale so its crop matches the card (object-fit: cover).
+// One fixed layer (the ghost) is placed ONCE at the final (big) size and crops with
+// overflow:hidden. The trip animates ONLY transform (outer non-uniform scale + inner
+// counter-scale), so it runs on the compositor and keeps gliding even while the main
+// thread is busy building the view / decoding photos (clip-path could not: it froze
+// for 150-200 ms frames). The curve is sampled into keyframes so the inner photo is
+// never stretched: at every step it is exactly "object-fit: cover" of the box.
 const FLIP_EASE = 'cubic-bezier(.16, 1, .3, 1)';
 const flipReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1314,39 +1317,65 @@ const flipMakeGhost = (parent) => {
     return { ghost, image: ghost.firstChild };
 };
 
-// big / small: DOMRects. natW / natH: natural image size (0 = unknown → plain cover).
-const flipPlace = (g, url, big, small, smallRadius, bigRadius, natW, natH) => {
-    const { ghost, image } = g;
-    image.style.backgroundImage = `url("${String(url).replace(/"/g, '%22')}")`;
-    Object.assign(ghost.style, { left: `${big.left}px`, top: `${big.top}px`, width: `${big.width}px`, height: `${big.height}px` });
-    const scale = Math.max(small.width / big.width, small.height / big.height);
-    const cropX = (big.width - small.width / scale) / 2;
-    const cropY = (big.height - small.height / scale) / 2;
-    const dx = small.left + small.width / 2 - (big.left + big.width / 2);
-    const dy = small.top + small.height / 2 - (big.top + big.height / 2);
-    let imageScale = 1;
-    if (natW && natH) {
-        const bigCover = Math.max(big.width / natW, big.height / natH);
-        const smallCover = Math.max(small.width / natW, small.height / natH);
-        const w = natW * bigCover, h = natH * bigCover;
-        Object.assign(image.style, { left: `${(big.width - w) / 2}px`, top: `${(big.height - h) / 2}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto', backgroundSize: '100% 100%' });
-        imageScale = smallCover / (bigCover * scale);
-    } else {
-        Object.assign(image.style, { left: '0px', top: '0px', width: '100%', height: '100%', backgroundSize: 'cover' });
-    }
-    return {
-        ghostSmall: { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${cropY}px ${cropX}px round ${smallRadius / scale}px)` },
-        ghostBig: { transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(0px 0px round ${bigRadius}px)` },
-        imageSmall: { transform: `scale(${imageScale})` },
-        imageBig: { transform: 'scale(1)' },
+// cubic-bezier(x1, y1, x2, y2) → function t → eased progress
+const flipBezier = (css) => {
+    const m = /cubic-bezier\(([^)]+)\)/.exec(css || '');
+    const [x1, y1, x2, y2] = m ? m[1].split(',').map(Number) : [0.16, 1, 0.3, 1];
+    const bz = (a, b, t) => 3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t;
+    return (x) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let lo = 0, hi = 1, t = x;
+        for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (bz(x1, x2, t) < x) lo = t; else hi = t; }
+        return bz(y1, y2, t);
     };
 };
 
-// Runs the trip; resolves when the ghost has arrived. dir: 'in' (small → big) or 'out'.
-const flipRun = (g, f, dir, duration) => {
-    const timing = { duration, easing: FLIP_EASE, fill: 'both' };
-    const a = dir === 'in' ? [f.ghostSmall, f.ghostBig] : [f.ghostBig, f.ghostSmall];
-    const b = dir === 'in' ? [f.imageSmall, f.imageBig] : [f.imageBig, f.imageSmall];
+// big / small: rects. natW / natH: natural photo size (0 = unknown → plain cover).
+const flipPlace = (g, url, big, small, smallRadius, bigRadius, natW, natH) => {
+    const { ghost, image } = g;
+    image.style.backgroundImage = `url("${String(url).replace(/"/g, '%22')}")`;
+    Object.assign(ghost.style, { left: `${big.left}px`, top: `${big.top}px`, width: `${big.width}px`, height: `${big.height}px`, borderRadius: '0px' });
+    let bigCover = 0;
+    if (natW && natH) {
+        bigCover = Math.max(big.width / natW, big.height / natH);
+        const w = natW * bigCover, h = natH * bigCover;
+        Object.assign(image.style, { left: `${(big.width - w) / 2}px`, top: `${(big.height - h) / 2}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto', backgroundSize: '100% 100%' });
+    } else {
+        Object.assign(image.style, { left: '0px', top: '0px', width: '100%', height: '100%', backgroundSize: 'cover' });
+    }
+    return { big, small, natW, natH, bigCover, imageSmall: {}, imageBig: {} };
+};
+
+// Ghost + photo transforms at progress p (0 = on the card, 1 = in the view)
+const flipFrameAt = (f, p) => {
+    const { big, small, natW, natH, bigCover } = f;
+    const W = small.width + (big.width - small.width) * p;
+    const H = small.height + (big.height - small.height) * p;
+    const cx = (small.left + small.width / 2) + ((big.left + big.width / 2) - (small.left + small.width / 2)) * p;
+    const cy = (small.top + small.height / 2) + ((big.top + big.height / 2) - (small.top + small.height / 2)) * p;
+    const sx = W / big.width, sy = H / big.height;
+    const dx = cx - (big.left + big.width / 2), dy = cy - (big.top + big.height / 2);
+    const k = bigCover ? Math.max(W / natW, H / natH) / bigCover : Math.max(sx, sy);
+    return {
+        ghost: { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        image: { transform: `scale(${k / sx}, ${k / sy})` },
+    };
+};
+
+// Runs the trip; resolves when the ghost has arrived. dir: 'in' (card → view) or 'out'.
+const flipRun = (g, f, dir, duration, easing = FLIP_EASE) => {
+    const ease = flipBezier(easing);
+    const steps = 24;
+    const a = [], b = [];
+    for (let i = 0; i <= steps; i++) {
+        const e = ease(i / steps);
+        const fr = flipFrameAt(f, dir === 'in' ? e : 1 - e);
+        a.push(fr.ghost);
+        b.push(fr.image);
+    }
+    g.image.style.filter = f.imageBig.filter || '';
+    const timing = { duration, easing: 'linear', fill: 'both' };
     g.image.animate(b, timing);
     return g.ghost.animate(a, timing).finished.catch(() => { });
 };
@@ -1454,7 +1483,9 @@ window.openProjectModal = (id) => {
         arrowRight.onclick = (e) => { e.stopPropagation(); scrollByCard(1); };
     }
 
-    // Lazy-load videos as user scrolls the row
+    // Lazy-load videos as user scrolls the row (after the opening trip, so the
+    // video download / decode never competes with the photo animation)
+    const startVideos = () => {
     if ('IntersectionObserver' in window) {
         const videoObserver = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -1478,6 +1509,8 @@ window.openProjectModal = (id) => {
             video.removeAttribute('data-src');
         });
     }
+    };
+    if (pmFlip.busy) setTimeout(startVideos, 800); else startVideos();
 };
 
 
@@ -1566,17 +1599,29 @@ function pmFlipOpen(source, modal, row) {
     const backdrop = pmFlipBackdrop();
     backdrop.getAnimations().forEach(a => a.cancel());
     document.documentElement.classList.add('pm-flip-run');
-    const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease', fill: 'both' });
-    flipRun(g, f, 'in', 950).then(() => {
+    // Only the cards actually on screen take part in the cascade (not the ~60 loop clones)
+    const rowBox = row.getBoundingClientRect();
+    row.querySelectorAll('.pm-media-card').forEach(c => {
+        if (c === card) return;
+        const r = c.getBoundingClientRect();
+        if (r.right > rowBox.left && r.left < rowBox.right) c.classList.add('flip-rise');
+    });
+    const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease', fill: 'both' });
+    // Shorter trip with a decisive landing (no long crawl at the end)
+    flipRun(g, f, 'in', 720, 'cubic-bezier(.22, 1, .36, 1)').then(() => {
+        // Hand-over: the real photo appears UNDER the ghost, then the ghost fades away
         modal.classList.remove('pm-flip-opening');
         card.classList.remove('is-flip-target');
         source.img.style.visibility = '';
+        bd.cancel();
+        return g.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear', fill: 'forwards' }).finished;
+    }).catch(() => { }).then(() => {
         document.documentElement.classList.remove('pm-flip-run');
         flipReset(g);
-        bd.cancel();
+        g.ghost.getAnimations().forEach(a => a.cancel());
         pmFlip.busy = false;
     });
-    setTimeout(() => modal.classList.remove('pm-flip-entering'), 1650);
+    setTimeout(() => modal.classList.remove('pm-flip-entering'), 1450);
 }
 
 // Returns true when the animated close took over
@@ -2736,7 +2781,7 @@ const updateGlobalScrollDot = () => {
     const maxScroll = cachedMaxScroll || getMaxScroll();
     const scrollY = window.scrollY || window.pageYOffset || 0;
     const pct = maxScroll > 0 ? Math.min(Math.max(0, scrollY / maxScroll), 1) * 100 : 0;
-    scrollDot.style.top = `${pct}%`;
+    scrollDot.style.transform = `translate(-50%, ${pct.toFixed(2)}vh)`; // GPU, no layout (track is 100vh)
 };
 
 window.addEventListener('scroll', updateGlobalScrollDot, { passive: true });

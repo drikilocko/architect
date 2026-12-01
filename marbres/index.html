@@ -985,6 +985,82 @@
                 padding: 8px 10px;
             }
         }
+        /* ===== SMOOTH SCROLL PASS =====
+           1. No live backdrop blur over the scrolling grid (it was recomputed every
+              frame for the toolbar AND the navbar): near-opaque white instead.
+           2. The toolbar keeps the SAME height stuck or not (no padding / font /
+              title changes = no relayout or jump while scrolling): only a shadow.
+           3. Cards: no permanent filter, off-screen cards skipped by the renderer. */
+        .collection {
+            padding-top: 56px;
+        }
+
+        .collection-header,
+        .collection-header.is-stuck {
+            padding-top: 14px;
+            padding-bottom: 14px;
+            background: rgba(255, 255, 255, 0.97);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            border-bottom: 1px solid transparent;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .collection-header.is-stuck {
+            border-bottom-color: rgba(0, 0, 0, 0.06);
+        }
+
+        .collection-header .section-title,
+        .collection-header.is-stuck .section-title {
+            font-size: clamp(1.1rem, 2vw, 1.5rem);
+        }
+
+        .collection-title-mobile {
+            display: none;
+        }
+
+        .navbar {
+            transition: background 0.3s ease;
+        }
+
+        body.collection-stuck:not(.nav-open) .navbar {
+            background: rgba(255, 255, 255, 0.97);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+
+        .marbre-card img,
+        .marbre-img-wrap img {
+            filter: none !important;
+            transition: transform 0.9s var(--transition);
+        }
+
+        @media (max-width: 768px) {
+            .collection {
+                padding-top: 28px;
+            }
+
+            .collection-title-mobile {
+                display: block;
+                margin-bottom: 14px;
+            }
+
+            .collection-header,
+            .collection-header.is-stuck {
+                gap: 10px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .collection-header .section-title {
+                display: none;
+            }
+
+            .collection-header .filter-tab,
+            .collection-header.is-stuck .filter-tab {
+                padding: 8px 10px;
+            }
+        }
     </style>
 </head>
 
@@ -1059,6 +1135,7 @@
 
     <!-- Collection -->
     <section class="collection">
+        <h2 class="section-title collection-title-mobile">Notre Collection</h2>
         <div class="collection-sticky-sentinel" aria-hidden="true"></div>
         <div class="collection-header">
             <h2 class="section-title">Notre Collection</h2>

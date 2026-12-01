@@ -688,9 +688,10 @@ body::-webkit-scrollbar {
     height: 5px;
     background: #000;
     border-radius: 50%;
-    top: 0%;
-    /* Set by JS */
-    transition: top 0.1s linear;
+    top: 0;
+    /* Moved by JS with transform (composited, no layout) */
+    transition: transform 0.1s linear;
+    will-change: transform;
     box-shadow: 0 0 8px rgba(0, 0, 0, 0.8), 0 0 16px rgba(0, 0, 0, 0.3);
 }
 
@@ -7073,7 +7074,8 @@ html.no-intro body.loaded .hero-left-stack .btn-marbres {
     visibility: hidden;
     transform-origin: center;
     pointer-events: none;
-    will-change: transform, clip-path;
+    will-change: transform;
+    contain: strict;
 }
 
 .flip-ghost-image {
@@ -8208,11 +8210,11 @@ html.pm-flip-run #pm-flip-layer .flip-ghost {
 /* Content rises in cascade after the photo starts its trip */
 .project-modal.pm-flip-entering .pm-header,
 .project-modal.pm-flip-entering .pm-subtitle,
-.project-modal.pm-flip-entering .pm-media-card:not(.flip-landed),
+.project-modal.pm-flip-entering .pm-media-card.flip-rise,
 .project-modal.pm-flip-entering .pm-arrow,
 .project-modal.pm-flip-entering .pm-footer {
-    animation: flipRise 0.9s cubic-bezier(.16, 1, .3, 1) both;
-    animation-delay: calc(430ms + var(--i, 0) * 70ms);
+    animation: flipRise 0.75s cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(320ms + var(--i, 0) * 60ms);
 }
 
 .project-modal .pm-header { --i: 0; }
