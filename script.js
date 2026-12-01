@@ -1242,6 +1242,45 @@ const flipReset = (g) => {
     g.ghost.getAnimations().concat(g.image.getAnimations()).forEach(a => a.cancel());
 };
 
+// ===================== PHONE / BROWSER "BACK" CLOSES THE OPEN VIEW =====================
+// Each full-screen view (project, lightbox, marble sheet, marble full screen) pushes
+// one history entry when it opens. The Back button pops it and closes the view on top
+// instead of leaving the page. Closing a view with its own button / Esc / swipe
+// removes its entry again (history.go), so the history never piles up.
+const viewHistory = (() => {
+    const stack = [];
+    let ignorePops = 0;
+    let pendingBack = 0;
+    window.addEventListener('popstate', () => {
+        if (ignorePops > 0) { ignorePops--; return; }
+        const top = stack.pop();
+        if (top) top.close();
+    });
+    return {
+        open(name, close) {
+            if (stack.length && stack[stack.length - 1].name === name) return;
+            stack.push({ name, close });
+            try { history.pushState({ ...(history.state || {}), artechView: name, artechDepth: stack.length }, ''); } catch (e) { }
+        },
+        // The view closed by itself: drop its entry (and any entry above it)
+        release(name) {
+            let i = -1;
+            for (let k = stack.length - 1; k >= 0; k--) if (stack[k].name === name) { i = k; break; }
+            if (i < 0) return;
+            const n = stack.length - i;
+            stack.splice(i);
+            pendingBack += n;
+            if (pendingBack === n) {
+                queueMicrotask(() => {
+                    const k = pendingBack;
+                    pendingBack = 0;
+                    if (k) { ignorePops++; history.go(-k); }
+                });
+            }
+        },
+    };
+})();
+
 // Same crop as object-fit: contain inside a padded box (img with max-width/height:100%)
 const flipContainRect = (box, natW, natH) => {
     const r = box.getBoundingClientRect();
@@ -1260,6 +1299,9 @@ window.projectThumb = (path) => (!path || /^https?:/.test(path)) ? path
     : 'assets/projet-thumbs/' + path.replace(/^assets\//, '').replace(/\.[^./]+$/, '') + '.webp';
 
 // ===================== PROJECT MODAL LOGIC =====================
+// Click: the dark backdrop starts fading in and the photo is lifted RIGHT AWAY
+// (compositor animations); the heavy view (≈60 cards) is built on the next frame,
+// so the click never "freezes" before anything moves.
 window.openProjectModal = (id) => {
     const data = window.projectData && window.projectData[id] ? window.projectData[id] : null;
     if (!data) {
@@ -1271,8 +1313,19 @@ window.openProjectModal = (id) => {
         showPremiumPopup(data.name);
         return;
     }
+    if (pmFlip.busy) return;
 
-    const pmFlipSource = pmFlipMeasure(id);
+    const source = pmFlipMeasure(id);
+    if (source && pmFlipPrime(source)) {
+        requestAnimationFrame(() => setTimeout(() => openProjectModalNow(id, source), 0));
+    } else {
+        openProjectModalNow(id, null);
+    }
+    viewHistory.open('project', () => closeProjectModal());
+};
+
+const openProjectModalNow = (id, pmFlipSource) => {
+    const data = window.projectData[id];
 
     const row = document.getElementById('modal-media-row');
     const nameEl = document.getElementById('modal-project-name');
@@ -1316,6 +1369,8 @@ window.openProjectModal = (id) => {
     categoryEl.textContent = data.category || '';
 
     const projectModalEl = document.getElementById('project-modal');
+    // Flip: the view is see-through from its very first frame (no default fade)
+    if (pmFlipSource) projectModalEl.classList.add('pm-flip-opening', 'pm-flip-entering');
     projectModalEl.classList.add('active');
     projectModalEl.scrollTop = 0;
     document.body.style.overflow = 'hidden';
@@ -1431,11 +1486,40 @@ function pmFlipGhost() {
     return pmFlip.ghost;
 }
 
+// Click-time: ghost sits exactly on the card, backdrop fade begins (smooth, long)
+function pmFlipPrime(source) {
+    pmFlip.busy = true;
+    pmFlip.phase = 'opening';
+    pmFlip.pendingClose = false;
+    const g = pmFlipGhost();
+    flipReset(g);
+    g.ghost.style.opacity = '';
+    flipPlace(g, source.img.currentSrc || source.img.src, source.rect, source.rect, 0, 0, source.img.naturalWidth, source.img.naturalHeight);
+    g.image.style.filter = source.filter;
+    document.documentElement.classList.add('pm-flip-run');
+    source.img.style.visibility = 'hidden';
+    const backdrop = pmFlipBackdrop();
+    backdrop.getAnimations().forEach(a => a.cancel());
+    pmFlip.bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.33, 0, .2, 1)', fill: 'both' });
+    return true;
+}
+
+function pmFlipUnprime(source, modal) {
+    if (pmFlip.bd) pmFlip.bd.cancel();
+    pmFlip.bd = null;
+    document.documentElement.classList.remove('pm-flip-run');
+    modal.classList.remove('pm-flip-opening', 'pm-flip-entering');
+    source.img.style.visibility = '';
+    pmFlip.busy = false;
+    pmFlip.phase = null;
+}
+
 function pmFlipOpen(source, modal, row) {
     const card = pmFlipTargetCard(row);
-    if (!card) return;
+    if (!card) { pmFlipUnprime(source, modal); return; }
     const cardImg = card.querySelector('img');
     pmFlip.busy = true;
+    pmFlip.phase = 'opening';
     modal.classList.add('pm-flip-opening', 'pm-flip-entering');
     card.classList.add('is-flip-target', 'flip-landed');
     // Put the row exactly on its snap point NOW: otherwise scroll-snap re-aligns it
@@ -1454,8 +1538,6 @@ function pmFlipOpen(source, modal, row) {
     f.imageSmall.filter = source.filter;
     f.imageBig.filter = getComputedStyle(cardImg).filter;
     source.img.style.visibility = 'hidden';
-    const backdrop = pmFlipBackdrop();
-    backdrop.getAnimations().forEach(a => a.cancel());
     document.documentElement.classList.add('pm-flip-run');
     // Only the cards actually on screen take part in the cascade (not the ~60 loop clones)
     const rowBox = row.getBoundingClientRect();
@@ -1464,20 +1546,24 @@ function pmFlipOpen(source, modal, row) {
         const r = c.getBoundingClientRect();
         if (r.right > rowBox.left && r.left < rowBox.right) c.classList.add('flip-rise');
     });
-    const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease', fill: 'both' });
+    const bd = pmFlip.bd || pmFlipBackdrop().animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.33, 0, .2, 1)', fill: 'both' });
     // Shorter trip with a decisive landing (no long crawl at the end)
     flipRun(g, f, 'in', 720).then(() => {
-        // Hand-over: the real photo appears UNDER the ghost, then the ghost fades away
+        // Hand-over: the real photo appears UNDER the ghost, then the ghost fades away.
+        // The backdrop stays until its fade is complete, so the black never "pops".
         modal.classList.remove('pm-flip-opening');
         card.classList.remove('is-flip-target');
         source.img.style.visibility = '';
-        bd.cancel();
+        bd.finished.then(() => bd.cancel()).catch(() => { });
+        pmFlip.bd = null;
         return g.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear', fill: 'forwards' }).finished;
     }).catch(() => { }).then(() => {
         document.documentElement.classList.remove('pm-flip-run');
         flipReset(g);
         g.ghost.getAnimations().forEach(a => a.cancel());
         pmFlip.busy = false;
+        pmFlip.phase = null;
+        if (pmFlip.pendingClose) { pmFlip.pendingClose = false; closeProjectModal(); }
     });
     setTimeout(() => modal.classList.remove('pm-flip-entering'), 1450);
 }
@@ -1487,7 +1573,10 @@ function pmFlipClose() {
     const modal = document.getElementById('project-modal');
     const row = document.getElementById('modal-media-row');
     if (!modal || !row || !modal.classList.contains('active')) return false;
-    if (pmFlip.busy) return true;                       // already travelling
+    if (pmFlip.busy) {                                  // still travelling
+        if (pmFlip.phase === 'opening') pmFlip.pendingClose = true;
+        return true;
+    }
     if (!pmFlipEnabled() || modal.classList.contains('read-more-active')) return false;
     const src = pmFlipSourceEl(pmFlip.id);
     const card = pmFlipTargetCard(row);
@@ -1509,6 +1598,7 @@ function pmFlipClose() {
     const small = src.box.getBoundingClientRect();     // measured AFTER placing
 
     pmFlip.busy = true;
+    pmFlip.phase = 'closing';
     modal.querySelectorAll('video').forEach(v => v.pause());
     const g = pmFlipGhost();
     const f = flipPlace(g, cardImg.currentSrc || cardImg.src, big, small, 0, 0, cardImg.naturalWidth, cardImg.naturalHeight);
@@ -1541,6 +1631,7 @@ function pmFlipClose() {
             backdrop.style.opacity = '';
             document.documentElement.classList.remove('pm-flip-run');
             pmFlip.busy = false;
+            pmFlip.phase = null;
             const focusRow = src.box.closest('.zigzag-row');
             if (focusRow && focusRow.focus) focusRow.focus({ preventScroll: true });
         });
@@ -1549,6 +1640,7 @@ function pmFlipClose() {
 }
 
 const closeProjectModal = () => {
+    viewHistory.release('project');
     if (pmFlipClose()) return;
     closeProjectModalNow();
 };
@@ -1584,6 +1676,7 @@ window.openProjectLightbox = (projectId, index) => {
     if (lightbox) {
         lightbox.classList.add('active');
         document.body.style.overflow = 'hidden';
+        viewHistory.open('lightbox', () => closeLightbox());
     }
 };
 
@@ -1638,18 +1731,22 @@ const openLightbox = (src, type) => {
 
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
+    viewHistory.open('lightbox', () => closeLightbox());
 };
 
 const closeLightbox = () => {
     const lightbox = document.getElementById('pm-lightbox');
     const video = document.getElementById('pm-lightbox-video');
     if (!lightbox) return;
+    if (lightbox.classList.contains('active')) viewHistory.release('lightbox');
     lightbox.classList.remove('active');
     if (video) {
         video.pause();
         video.src = '';
     }
-    document.body.style.overflow = '';
+    // The project view underneath still needs the page locked
+    const pm = document.getElementById('project-modal');
+    document.body.style.overflow = pm && pm.classList.contains('active') ? 'hidden' : '';
 };
 
 const showPremiumPopup = (projectName) => {
@@ -1864,6 +1961,7 @@ window.addEventListener('load', () => {
         mmFill(product);
         modalEl.classList.add('active');
         document.body.style.overflow = 'hidden';
+        viewHistory.open('marble', () => window.closeMarbleModal());
     };
 
     // dir: 1 = next, -1 = previous (loops around)
@@ -2108,6 +2206,7 @@ window.addEventListener('load', () => {
             const natW = srcImg.naturalWidth, natH = srcImg.naturalHeight;
             const small = imageSide.getBoundingClientRect();   // measure BEFORE anything moves
             viewer.classList.add('active', 'is-entering');
+            viewHistory.open('viewer', () => close(false));
             const token = ++openToken;
             setTimeout(() => { if (token === openToken) viewer.classList.remove('is-entering'); }, 1400);
             mmViewerSync();
@@ -2151,6 +2250,7 @@ window.addEventListener('load', () => {
         // OUT: the photo shown (zoomed, dragged…) flies back onto the sheet photo
         const close = (instant) => {
             if (!isActive() || closing) return;
+            viewHistory.release('viewer');
             const natW = img.naturalWidth, natH = img.naturalHeight;
             const big = img.getBoundingClientRect();
             const small = imageSide.getBoundingClientRect();
@@ -2304,6 +2404,7 @@ window.addEventListener('load', () => {
         const modalEl = document.getElementById('marble-detail-modal');
         if (!modalEl) return;
         if (mmViewerClose) mmViewerClose();
+        if (modalEl.classList.contains('active')) viewHistory.release('marble');
         modalEl.classList.remove('active');
         document.body.style.overflow = '';
     };
