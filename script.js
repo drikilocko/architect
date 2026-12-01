@@ -1953,17 +1953,52 @@ window.addEventListener('load', () => {
             resetZoom(false);
             if (modalEl.classList.contains('active')) expandBtn.focus({ preventScroll: true });
         };
-        mmViewerClose = close;
-        const go = (dir) => window.navigateMarbleModal(dir); // → mmFill → mmViewerSync
+        // The whole stage slides: it follows the finger / mouse while dragging,
+        // then glides out and the next photo glides in from the other side.
+        const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const stageMove = (x, y, ms) => {
+            stage.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : 'none';
+            stage.style.transform = (x || y) ? `translate3d(${x}px, ${y}px, 0)` : '';
+        };
+        const setDim = (k) => { viewer.style.backgroundColor = k == null ? '' : `rgba(8, 8, 8, ${(0.97 * k).toFixed(3)})`; };
+        let sliding = false;
+
+        const go = (dir) => {
+            if (sliding || mmBusy) return;
+            if (mmGetList().length < 2) { stageMove(0, 0, 250); return; }
+            resetZoom(true);
+            if (reduceMotion()) { window.navigateMarbleModal(dir); return; }
+            sliding = true;
+            const W = stage.clientWidth;
+            stageMove(-dir * W, 0, 230);               // current photo leaves
+            window.navigateMarbleModal(dir);           // sheet + mmFill (≈200 ms) → mmViewerSync
+            setTimeout(() => {
+                stageMove(dir * W, 0, 0);              // park the new photo on the other side
+                const ready = img.decode ? img.decode().catch(() => { }) : Promise.resolve();
+                Promise.race([ready, new Promise(r => setTimeout(r, 450))]).then(() => {
+                    void stage.offsetWidth;
+                    stageMove(0, 0, 320);              // …and glide it in
+                    setTimeout(() => { sliding = false; }, 330);
+                });
+            }, 240);
+        };
+
+        const baseClose = close;
+        const closeViewer = () => {
+            baseClose();
+            setTimeout(() => { if (!isActive()) { stageMove(0, 0, 0); setDim(null); sliding = false; } }, 320);
+        };
+        mmViewerClose = closeViewer;
 
         // Open on a tap on the photo. A horizontal swipe on the sheet never gets
         // here: the sheet's capture-phase click guard swallows post-drag clicks.
         imageSide.addEventListener('click', (e) => {
             if (e.target.closest('.mm-nav')) return;
+            stageMove(0, 0, 0); setDim(null);
             open();
         });
 
-        viewer.querySelector('.mm-viewer-close').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+        viewer.querySelector('.mm-viewer-close').addEventListener('click', (e) => { e.stopPropagation(); closeViewer(); });
         viewer.querySelector('.mm-viewer-prev').addEventListener('click', (e) => { e.stopPropagation(); go(-1); });
         viewer.querySelector('.mm-viewer-next').addEventListener('click', (e) => { e.stopPropagation(); go(1); });
 
@@ -1971,48 +2006,77 @@ window.addEventListener('load', () => {
         window.addEventListener('keydown', (e) => {
             if (!isActive()) return;
             if (e.key === 'Escape') {
-                e.preventDefault(); e.stopImmediatePropagation(); close();
+                e.preventDefault(); e.stopImmediatePropagation(); closeViewer();
             } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                 e.preventDefault(); e.stopImmediatePropagation();
                 go(e.key === 'ArrowRight' ? 1 : -1);
             }
         }, true);
 
-        // Pointer: tap = zoom toggle (or close when outside the photo),
-        // drag = pan when zoomed, swipe = change product / swipe down = close.
-        let down = false, pid = null, sx = 0, sy = 0, lx = 0, ly = 0, moved = false, onImg = false;
+        // Pointer (finger or mouse):
+        //  tap = zoom in on that spot / zoom out (tap outside the photo = close)
+        //  drag when zoomed = pan · drag sideways = slide to prev / next
+        //  drag down = pull the photo away to close
+        let down = false, pid = null, sx = 0, sy = 0, lx = 0, ly = 0, t0 = 0;
+        let moved = false, onImg = false, axis = null;
         viewer.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
-            down = true; moved = false; pid = e.pointerId;
+            if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0) || sliding) return;
+            down = true; moved = false; axis = null; pid = e.pointerId;
             onImg = e.target === img; // pointer capture retargets pointerup to the viewer
-            sx = lx = e.clientX; sy = ly = e.clientY;
+            sx = lx = e.clientX; sy = ly = e.clientY; t0 = performance.now();
             try { viewer.setPointerCapture(pid); } catch (err) { }
         });
         viewer.addEventListener('pointermove', (e) => {
             if (!down || e.pointerId !== pid) return;
-            if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) moved = true;
-            if (moved && zoomed) {
+            const mx = e.clientX - sx, my = e.clientY - sy;
+            if (!moved) {
+                if (Math.hypot(mx, my) <= 8) return;
+                moved = true;
+                axis = zoomed ? 'pan' : (Math.abs(mx) > Math.abs(my) ? 'x' : 'y');
+                viewer.classList.add('is-dragging');
+            }
+            if (axis === 'pan') {
                 tx += e.clientX - lx;
                 ty += e.clientY - ly;
                 clamp();
                 apply(false);
+            } else if (axis === 'x') {
+                const single = mmGetList().length < 2;
+                stageMove(single ? mx * 0.25 : mx, 0, 0);
+            } else if (axis === 'y') {
+                if (my > 0) {
+                    stageMove(0, my, 0);
+                    setDim(1 - Math.min(my / 500, 0.6));
+                } else {
+                    stageMove(0, my * 0.2, 0);
+                }
             }
             lx = e.clientX; ly = e.clientY;
         });
-        viewer.addEventListener('pointerup', (e) => {
+        const release = (e, cancelled) => {
             if (!down || e.pointerId !== pid) return;
             down = false;
+            viewer.classList.remove('is-dragging');
             const dx = e.clientX - sx, dy = e.clientY - sy;
+            const fast = performance.now() - t0 < 250;
+            if (cancelled) {
+                if (axis === 'x' || axis === 'y') { stageMove(0, 0, 250); setDim(null); }
+                return;
+            }
             if (!moved) {
                 if (zoomed) resetZoom(true);
                 else if (onImg) zoomAt(e.clientX, e.clientY);
-                else close();
-            } else if (!zoomed) {
-                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-                else if (dy > 90 && dy > Math.abs(dx)) close();
+                else closeViewer();
+            } else if (axis === 'x') {
+                if (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 25)) go(dx < 0 ? 1 : -1);
+                else stageMove(0, 0, 250);
+            } else if (axis === 'y') {
+                if (dy > 110 || (fast && dy > 40)) closeViewer();
+                else { stageMove(0, 0, 250); setDim(null); }
             }
-        });
-        viewer.addEventListener('pointercancel', () => { down = false; });
+        };
+        viewer.addEventListener('pointerup', (e) => release(e, false));
+        viewer.addEventListener('pointercancel', (e) => release(e, true));
         viewer.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
         window.addEventListener('resize', () => { if (zoomed) { clamp(); apply(false); } }, { passive: true });
     }

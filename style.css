@@ -7016,9 +7016,18 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
 }
 
 .mm-viewer.is-zoomed .mm-viewer-caption,
-.mm-viewer.is-zoomed .mm-viewer-nav {
+.mm-viewer.is-dragging .mm-viewer-caption {
     opacity: 0;
-    pointer-events: none;
+}
+
+.mm-viewer-stage {
+    will-change: transform;
+    cursor: grab;
+}
+
+.mm-viewer.is-dragging .mm-viewer-stage,
+.mm-viewer.is-dragging .mm-viewer-img {
+    cursor: grabbing;
 }
 
 .mm-viewer-close,
@@ -7030,11 +7039,14 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: #fff;
     cursor: pointer;
-    transition: background 0.3s ease, color 0.3s ease, opacity 0.25s ease;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    transition: background 0.3s ease, color 0.3s ease, opacity 0.25s ease, transform 0.2s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -7044,9 +7056,29 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
     height: 20px;
 }
 
+/* Exit button: solid white so it is always obvious */
 .mm-viewer-close {
     top: max(14px, env(safe-area-inset-top));
     right: 14px;
+    width: 52px;
+    height: 52px;
+    background: #fff;
+    color: #000;
+    border-color: #fff;
+}
+
+.mm-viewer-close svg {
+    width: 22px;
+    height: 22px;
+}
+
+.mm-viewer-close:active,
+.mm-viewer-nav:active {
+    transform: scale(0.92);
+}
+
+.mm-viewer-nav:active {
+    transform: translateY(-50%) scale(0.92);
 }
 
 .mm-viewer-nav {
@@ -7067,10 +7099,15 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
 }
 
 @media (hover: hover) {
-    .mm-viewer-close:hover,
     .mm-viewer-nav:hover {
         background: #fff;
         color: #000;
+    }
+
+    .mm-viewer-close:hover {
+        background: #c0392b;
+        border-color: #c0392b;
+        color: #fff;
     }
 }
 
@@ -7084,11 +7121,16 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
 /* Phones: swipe is the main way to browse, keep the arrows small and low */
 @media (max-width: 767px) {
     .mm-viewer-nav {
-        top: auto;
-        bottom: max(48px, calc(env(safe-area-inset-bottom) + 36px));
-        transform: none;
-        width: 42px;
-        height: 42px;
+        width: 44px;
+        height: 44px;
+    }
+
+    .mm-viewer-prev {
+        left: 8px;
+    }
+
+    .mm-viewer-next {
+        right: 8px;
     }
 
     .mm-expand {
