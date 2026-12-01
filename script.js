@@ -1299,6 +1299,74 @@ const initMarbleHoverBackground = () => {
     });
 };
 
+// ===================== FLIP "GHOST" (image grows from its card to the full view) =====================
+// One fixed layer (the ghost) is placed ONCE at the final (big) size; the trip only
+// animates transform + clip-path (GPU, no layout). The inner image keeps its real
+// size and gets a counter-scale so its crop matches the card (object-fit: cover).
+const FLIP_EASE = 'cubic-bezier(.16, 1, .3, 1)';
+const flipReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const flipMakeGhost = (parent) => {
+    const ghost = document.createElement('div');
+    ghost.className = 'flip-ghost';
+    ghost.innerHTML = '<div class="flip-ghost-image"></div>';
+    parent.appendChild(ghost);
+    return { ghost, image: ghost.firstChild };
+};
+
+// big / small: DOMRects. natW / natH: natural image size (0 = unknown → plain cover).
+const flipPlace = (g, url, big, small, smallRadius, bigRadius, natW, natH) => {
+    const { ghost, image } = g;
+    image.style.backgroundImage = `url("${String(url).replace(/"/g, '%22')}")`;
+    Object.assign(ghost.style, { left: `${big.left}px`, top: `${big.top}px`, width: `${big.width}px`, height: `${big.height}px` });
+    const scale = Math.max(small.width / big.width, small.height / big.height);
+    const cropX = (big.width - small.width / scale) / 2;
+    const cropY = (big.height - small.height / scale) / 2;
+    const dx = small.left + small.width / 2 - (big.left + big.width / 2);
+    const dy = small.top + small.height / 2 - (big.top + big.height / 2);
+    let imageScale = 1;
+    if (natW && natH) {
+        const bigCover = Math.max(big.width / natW, big.height / natH);
+        const smallCover = Math.max(small.width / natW, small.height / natH);
+        const w = natW * bigCover, h = natH * bigCover;
+        Object.assign(image.style, { left: `${(big.width - w) / 2}px`, top: `${(big.height - h) / 2}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto', backgroundSize: '100% 100%' });
+        imageScale = smallCover / (bigCover * scale);
+    } else {
+        Object.assign(image.style, { left: '0px', top: '0px', width: '100%', height: '100%', backgroundSize: 'cover' });
+    }
+    return {
+        ghostSmall: { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${cropY}px ${cropX}px round ${smallRadius / scale}px)` },
+        ghostBig: { transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(0px 0px round ${bigRadius}px)` },
+        imageSmall: { transform: `scale(${imageScale})` },
+        imageBig: { transform: 'scale(1)' },
+    };
+};
+
+// Runs the trip; resolves when the ghost has arrived. dir: 'in' (small → big) or 'out'.
+const flipRun = (g, f, dir, duration) => {
+    const timing = { duration, easing: FLIP_EASE, fill: 'both' };
+    const a = dir === 'in' ? [f.ghostSmall, f.ghostBig] : [f.ghostBig, f.ghostSmall];
+    const b = dir === 'in' ? [f.imageSmall, f.imageBig] : [f.imageBig, f.imageSmall];
+    g.image.animate(b, timing);
+    return g.ghost.animate(a, timing).finished.catch(() => { });
+};
+
+const flipReset = (g) => {
+    g.ghost.getAnimations().concat(g.image.getAnimations()).forEach(a => a.cancel());
+};
+
+// Same crop as object-fit: contain inside a padded box (img with max-width/height:100%)
+const flipContainRect = (box, natW, natH) => {
+    const r = box.getBoundingClientRect();
+    const cs = getComputedStyle(box);
+    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+    const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    const cw = r.width - pl - pr, ch = r.height - pt - pb;
+    const k = Math.min(1, cw / natW, ch / natH);
+    const w = natW * k, h = natH * k;
+    return { left: r.left + pl + (cw - w) / 2, top: r.top + pt + (ch - h) / 2, width: w, height: h };
+};
+
 // ===================== PROJECT MODAL LOGIC =====================
 window.openProjectModal = (id) => {
     const data = window.projectData && window.projectData[id] ? window.projectData[id] : null;
@@ -1311,6 +1379,8 @@ window.openProjectModal = (id) => {
         showPremiumPopup(data.name);
         return;
     }
+
+    const pmFlipSource = pmFlipMeasure(id);
 
     const row = document.getElementById('modal-media-row');
     const nameEl = document.getElementById('modal-project-name');
@@ -1358,6 +1428,7 @@ window.openProjectModal = (id) => {
     initModalSlider(row);
     // Always start on image 1, and loop endlessly (end -> start -> end...)
     setupModalInfiniteLoop(row, cardsHtml);
+    if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row);
 
     const arrowLeft = row.parentElement.querySelector('.pm-arrow-left');
     const arrowRight = row.parentElement.querySelector('.pm-arrow-right');
@@ -1402,13 +1473,172 @@ window.openProjectModal = (id) => {
 };
 
 
+// ===================== PROJECT PAGE: IMMERSIVE OPEN / CLOSE (FLIP ghost) =====================
+// Projects page only: the card photo grows into the first photo of the project
+// view, the rest of the view rises in cascade; on close, the photo shown flies
+// back onto its card (the page is first brought, instantly, to show the card).
+const pmFlip = { busy: false, id: null };
+
+function pmFlipEnabled() {
+    return /\/projet\//.test(window.location.pathname) && !flipReduced();
+}
+
+function pmFlipSourceEl(id) {
+    const row = document.querySelector(`.zigzag-row[onclick="openProjectModal(${id})"]`);
+    const box = row && row.querySelector('.zigzag-image');
+    const img = box && box.querySelector('img');
+    return box && img ? { box, img } : null;
+}
+
+function pmFlipMeasure(id) {
+    pmFlip.id = id;
+    if (!pmFlipEnabled() || pmFlip.busy) return null;
+    const src = pmFlipSourceEl(id);
+    if (!src || !src.img.naturalWidth) return null;
+    const rect = src.box.getBoundingClientRect();
+    if (rect.width < 2 || rect.bottom < 0 || rect.top > window.innerHeight) return null;
+    return { ...src, rect, filter: getComputedStyle(src.img).filter };
+}
+
+// First media card fully in view inside the modal row (images only)
+function pmFlipTargetCard(row) {
+    const rr = row.getBoundingClientRect();
+    let best = null, bestLeft = Infinity;
+    row.querySelectorAll('.pm-media-card').forEach(c => {
+        const r = c.getBoundingClientRect();
+        if (r.right <= rr.left + 4 || r.left >= rr.right - 4) return;
+        if (r.left >= rr.left - 4 && r.left < bestLeft) { best = c; bestLeft = r.left; }
+    });
+    return best && best.querySelector('img') ? best : null;
+}
+
+function pmFlipBackdrop() {
+    let el = document.getElementById('pm-flip-backdrop');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'pm-flip-backdrop';
+        document.body.appendChild(el);
+    }
+    return el;
+}
+
+function pmFlipGhost() {
+    if (!pmFlip.ghost) {
+        const layer = document.createElement('div');
+        layer.id = 'pm-flip-layer';
+        document.body.appendChild(layer);
+        pmFlip.ghost = flipMakeGhost(layer);
+    }
+    return pmFlip.ghost;
+}
+
+function pmFlipOpen(source, modal, row) {
+    const card = pmFlipTargetCard(row);
+    if (!card) return;
+    const cardImg = card.querySelector('img');
+    pmFlip.busy = true;
+    modal.classList.add('pm-flip-opening', 'pm-flip-entering');
+    card.classList.add('is-flip-target', 'flip-landed');
+    const big = card.getBoundingClientRect();
+    const g = pmFlipGhost();
+    const f = flipPlace(g, source.img.currentSrc || source.img.src, big, source.rect, 0, 0, source.img.naturalWidth, source.img.naturalHeight);
+    f.imageSmall.filter = source.filter;
+    f.imageBig.filter = getComputedStyle(cardImg).filter;
+    source.img.style.visibility = 'hidden';
+    const backdrop = pmFlipBackdrop();
+    backdrop.getAnimations().forEach(a => a.cancel());
+    document.documentElement.classList.add('pm-flip-run');
+    const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease', fill: 'both' });
+    flipRun(g, f, 'in', 950).then(() => {
+        modal.classList.remove('pm-flip-opening');
+        card.classList.remove('is-flip-target');
+        source.img.style.visibility = '';
+        document.documentElement.classList.remove('pm-flip-run');
+        flipReset(g);
+        bd.cancel();
+        pmFlip.busy = false;
+    });
+    setTimeout(() => modal.classList.remove('pm-flip-entering'), 1650);
+}
+
+// Returns true when the animated close took over
+function pmFlipClose() {
+    const modal = document.getElementById('project-modal');
+    const row = document.getElementById('modal-media-row');
+    if (!modal || !row || !modal.classList.contains('active')) return false;
+    if (pmFlip.busy) return true;                       // already travelling
+    if (!pmFlipEnabled() || modal.classList.contains('read-more-active')) return false;
+    const src = pmFlipSourceEl(pmFlip.id);
+    const card = pmFlipTargetCard(row);
+    if (!src || !card) return false;
+    const cardImg = card.querySelector('img');
+    const big = card.getBoundingClientRect();
+    if (!cardImg.naturalWidth || big.bottom < 0 || big.top > window.innerHeight) return false;
+
+    // Bring the project card on screen at once, while the dark view still hides the page
+    const nav = document.querySelector('.navbar');
+    const topOffset = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+    const margin = 16;
+    let r = src.box.getBoundingClientRect();
+    const room = window.innerHeight - topOffset - margin * 2;
+    let shift = 0;
+    if (r.height > room || r.top < topOffset + margin) shift = r.top - topOffset - margin;
+    else if (r.bottom > window.innerHeight - margin) shift = r.bottom - window.innerHeight + margin;
+    if (shift) window.scrollTo({ top: window.scrollY + shift, behavior: 'instant' });
+    const small = src.box.getBoundingClientRect();     // measured AFTER placing
+
+    pmFlip.busy = true;
+    modal.querySelectorAll('video').forEach(v => v.pause());
+    const g = pmFlipGhost();
+    const f = flipPlace(g, cardImg.currentSrc || cardImg.src, big, small, 0, 0, cardImg.naturalWidth, cardImg.naturalHeight);
+    f.imageBig.filter = getComputedStyle(cardImg).filter;
+    f.imageSmall.filter = getComputedStyle(src.img).filter;
+    src.img.style.visibility = 'hidden';
+    card.classList.add('is-flip-target');
+    modal.classList.remove('pm-flip-entering');
+    modal.classList.add('pm-flip-closing');
+    document.documentElement.classList.add('pm-flip-run');
+    const backdrop = pmFlipBackdrop();
+    backdrop.getAnimations().forEach(a => a.cancel());
+    backdrop.style.opacity = '1';
+
+    requestAnimationFrame(() => {
+        backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+        flipRun(g, f, 'out', 820).then(() => {
+            src.img.style.visibility = '';
+            return g.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
+        }).catch(() => { }).then(() => {
+            modal.classList.add('pm-flip-instant');
+            closeProjectModalNow();
+            modal.classList.remove('pm-flip-closing');
+            card.classList.remove('is-flip-target');
+            void modal.offsetWidth;
+            modal.classList.remove('pm-flip-instant');
+            flipReset(g);
+            g.ghost.getAnimations().forEach(a => a.cancel());
+            backdrop.getAnimations().forEach(a => a.cancel());
+            backdrop.style.opacity = '';
+            document.documentElement.classList.remove('pm-flip-run');
+            pmFlip.busy = false;
+            const focusRow = src.box.closest('.zigzag-row');
+            if (focusRow && focusRow.focus) focusRow.focus({ preventScroll: true });
+        });
+    });
+    return true;
+}
+
 const closeProjectModal = () => {
+    if (pmFlipClose()) return;
+    closeProjectModalNow();
+};
+
+function closeProjectModalNow() {
     const modal = document.getElementById('project-modal');
     modal.classList.remove('active');
     document.body.style.overflow = '';
     document.querySelectorAll('#project-modal video').forEach(v => v.pause());
     closeLightbox();
-};
+}
 
 let currentProjectLightboxGallery = [];
 let currentProjectLightboxIndex = 0;
@@ -1892,6 +2122,7 @@ window.addEventListener('load', () => {
         viewer.setAttribute('aria-modal', 'true');
         viewer.setAttribute('aria-label', 'Image en plein écran');
         viewer.innerHTML = `
+            <div class="mm-viewer-backdrop"></div>
             <div class="mm-viewer-stage"><img class="mm-viewer-img" alt="" draggable="false"></div>
             <div class="mm-viewer-caption"></div>
             <button type="button" class="mm-viewer-close" aria-label="Fermer">${icon('M6 6l12 12M18 6L6 18')}</button>
@@ -1902,7 +2133,13 @@ window.addEventListener('load', () => {
         const stage = viewer.querySelector('.mm-viewer-stage');
         const img = viewer.querySelector('.mm-viewer-img');
         const caption = viewer.querySelector('.mm-viewer-caption');
+        const backdrop = viewer.querySelector('.mm-viewer-backdrop');
+        const ghost = flipMakeGhost(viewer);
+        viewer.appendChild(viewer.querySelector('.mm-viewer-close')); // keep controls above the ghost
+        viewer.querySelectorAll('.mm-viewer-nav').forEach(b => viewer.appendChild(b));
         const isActive = () => viewer.classList.contains('active');
+        let closing = false;
+        let openToken = 0;
         const ZOOM = 2.5;
         let zoomed = false, tx = 0, ty = 0;
 
@@ -1941,17 +2178,82 @@ window.addEventListener('load', () => {
             resetZoom(false);
         };
 
+        const srcRadius = () => parseFloat(getComputedStyle(imageSide).borderTopLeftRadius) || 0;
+        const stopBackdrop = () => backdrop.getAnimations().forEach(a => a.cancel());
+
+        // IN: the sheet photo grows into the full-screen photo, controls rise in cascade
         const open = () => {
-            if (!modalEl.classList.contains('active')) return;
-            viewer.classList.add('active');
+            if (!modalEl.classList.contains('active') || isActive() || closing) return;
+            const natW = srcImg.naturalWidth, natH = srcImg.naturalHeight;
+            const small = imageSide.getBoundingClientRect();   // measure BEFORE anything moves
+            viewer.classList.add('active', 'is-entering');
+            const token = ++openToken;
+            setTimeout(() => { if (token === openToken) viewer.classList.remove('is-entering'); }, 1650);
             mmViewerSync();
             viewer.querySelector('.mm-viewer-close').focus({ preventScroll: true });
+            stopBackdrop();
+            if (flipReduced() || !natW || small.width < 2) {
+                backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' });
+                return;
+            }
+            const big = flipContainRect(stage, natW, natH);
+            const f = flipPlace(ghost, srcImg.currentSrc || srcImg.src, big, small, srcRadius(), 0, natW, natH);
+            viewer.classList.add('is-opening');
+            srcImg.style.visibility = 'hidden';
+            const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease', fill: 'both' });
+            bd.finished.then(() => bd.cancel()).catch(() => { });
+            flipRun(ghost, f, 'in', 950).then(() => {
+                viewer.classList.remove('is-opening');
+                srcImg.style.visibility = '';
+                flipReset(ghost);
+            });
         };
-        const close = () => {
-            if (!isActive()) return;
-            viewer.classList.remove('active');
+
+        const finishClose = () => {
+            viewer.classList.add('no-fade');
+            viewer.classList.remove('active', 'is-opening', 'is-closing', 'is-entering');
+            stopBackdrop();
+            flipReset(ghost);
+            ghost.ghost.style.opacity = '';
+            srcImg.style.visibility = '';
+            backdrop.style.opacity = '';
+            stage.style.transition = 'none';
+            stage.style.transform = '';
             resetZoom(false);
+            closing = false;
+            sliding = false;
+            void viewer.offsetWidth;
+            viewer.classList.remove('no-fade');
             if (modalEl.classList.contains('active')) expandBtn.focus({ preventScroll: true });
+        };
+
+        // OUT: the photo shown (zoomed, dragged…) flies back onto the sheet photo
+        const close = (instant) => {
+            if (!isActive() || closing) return;
+            const natW = img.naturalWidth, natH = img.naturalHeight;
+            const big = img.getBoundingClientRect();
+            const small = imageSide.getBoundingClientRect();
+            const sheetVisible = modalEl.classList.contains('active') && small.width > 2;
+            if (instant === true || flipReduced() || !natW || big.width < 2 || !sheetVisible) {
+                if (instant === true) { finishClose(); return; }
+                closing = true;
+                viewer.classList.remove('active');
+                setTimeout(finishClose, 300);
+                return;
+            }
+            closing = true;
+            const fromDim = parseFloat(getComputedStyle(backdrop).opacity);
+            const f = flipPlace(ghost, img.currentSrc || img.src, big, small, 0, srcRadius(), natW, natH);
+            srcImg.style.visibility = 'hidden';
+            viewer.classList.remove('is-entering');
+            viewer.classList.add('is-closing');                // layout settles before the first frame
+            requestAnimationFrame(() => {
+                backdrop.animate([{ opacity: fromDim }, { opacity: 0 }], { duration: 520, delay: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+                flipRun(ghost, f, 'out', 820).then(() => {
+                    srcImg.style.visibility = '';
+                    return ghost.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
+                }).catch(() => { }).then(finishClose);
+            });
         };
         // The whole stage slides: it follows the finger / mouse while dragging,
         // then glides out and the next photo glides in from the other side.
@@ -1960,11 +2262,11 @@ window.addEventListener('load', () => {
             stage.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : 'none';
             stage.style.transform = (x || y) ? `translate3d(${x}px, ${y}px, 0)` : '';
         };
-        const setDim = (k) => { viewer.style.backgroundColor = k == null ? '' : `rgba(8, 8, 8, ${(0.97 * k).toFixed(3)})`; };
+        const setDim = (k) => { backdrop.style.opacity = k == null ? '' : String(k); };
         let sliding = false;
 
         const go = (dir) => {
-            if (sliding || mmBusy) return;
+            if (sliding || mmBusy || closing) return;
             if (mmGetList().length < 2) { stageMove(0, 0, 250); return; }
             resetZoom(true);
             if (reduceMotion()) { window.navigateMarbleModal(dir); return; }
@@ -1983,12 +2285,8 @@ window.addEventListener('load', () => {
             }, 240);
         };
 
-        const baseClose = close;
-        const closeViewer = () => {
-            baseClose();
-            setTimeout(() => { if (!isActive()) { stageMove(0, 0, 0); setDim(null); sliding = false; } }, 320);
-        };
-        mmViewerClose = closeViewer;
+        const closeViewer = () => close(false);
+        mmViewerClose = () => close(true);   // the sheet itself is closing: no trip
 
         // Open on a tap on the photo. A horizontal swipe on the sheet never gets
         // here: the sheet's capture-phase click guard swallows post-drag clicks.
@@ -2020,7 +2318,7 @@ window.addEventListener('load', () => {
         let down = false, pid = null, sx = 0, sy = 0, lx = 0, ly = 0, t0 = 0;
         let moved = false, onImg = false, axis = null;
         viewer.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0) || sliding) return;
+            if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0) || sliding || closing) return;
             down = true; moved = false; axis = null; pid = e.pointerId;
             onImg = e.target === img; // pointer capture retargets pointerup to the viewer
             sx = lx = e.clientX; sy = ly = e.clientY; t0 = performance.now();
