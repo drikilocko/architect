@@ -6915,6 +6915,190 @@ html.no-intro body.loaded .hero-left-stack .btn-callnow {
     display: none;
 }
 
+/* ===== Full-screen photo viewer (tap the product image) ===== */
+.marble-modal .modal-image-side.mm-zoomable {
+    cursor: zoom-in;
+}
+
+.mm-expand {
+    position: absolute;
+    right: 18px;
+    bottom: 16px;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mm-expand svg {
+    width: 18px;
+    height: 18px;
+}
+
+@media (hover: hover) {
+    .mm-expand:hover {
+        background: #fff;
+        color: #000;
+        transform: scale(1.06);
+    }
+}
+
+.mm-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 100050;
+    background: rgba(8, 8, 8, 0.97);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: contain;
+}
+
+.mm-viewer.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.mm-viewer-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(56px, 7vh, 80px) clamp(12px, 6vw, 110px);
+    overflow: hidden;
+}
+
+.mm-viewer-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+    transform-origin: center center;
+    will-change: transform;
+    -webkit-user-drag: none;
+}
+
+.mm-viewer.is-zoomed .mm-viewer-img {
+    cursor: grab;
+}
+
+.mm-viewer.is-zoomed .mm-viewer-img:active {
+    cursor: grabbing;
+}
+
+.mm-viewer-caption {
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.mm-viewer.is-zoomed .mm-viewer-caption,
+.mm-viewer.is-zoomed .mm-viewer-nav {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.mm-viewer-close,
+.mm-viewer-nav {
+    position: absolute;
+    z-index: 2;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.3s ease, color 0.3s ease, opacity 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mm-viewer-close svg,
+.mm-viewer-nav svg {
+    width: 20px;
+    height: 20px;
+}
+
+.mm-viewer-close {
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+}
+
+.mm-viewer-nav {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.mm-viewer-nav[hidden] {
+    display: none;
+}
+
+.mm-viewer-prev {
+    left: clamp(10px, 2vw, 32px);
+}
+
+.mm-viewer-next {
+    right: clamp(10px, 2vw, 32px);
+}
+
+@media (hover: hover) {
+    .mm-viewer-close:hover,
+    .mm-viewer-nav:hover {
+        background: #fff;
+        color: #000;
+    }
+}
+
+.mm-viewer-close:focus-visible,
+.mm-viewer-nav:focus-visible,
+.mm-expand:focus-visible {
+    outline: 2px solid #c0392b;
+    outline-offset: 3px;
+}
+
+/* Phones: swipe is the main way to browse, keep the arrows small and low */
+@media (max-width: 767px) {
+    .mm-viewer-nav {
+        top: auto;
+        bottom: max(48px, calc(env(safe-area-inset-bottom) + 36px));
+        transform: none;
+        width: 42px;
+        height: 42px;
+    }
+
+    .mm-expand {
+        right: 14px;
+        bottom: 12px;
+        width: 40px;
+        height: 40px;
+    }
+}
+
 /* Sheet narrower than the screen: the buttons sit just outside it */
 @media (min-width: 1360px) {
     .mm-prev {

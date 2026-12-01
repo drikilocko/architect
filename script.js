@@ -69,7 +69,7 @@ const checkIsServicesPage = () => {
 const isModalActive = () => {
     // Single combined query (runs every frame)
     return !!document.querySelector(
-        '.project-modal.active, .premium-modal.active, .marble-modal.active, .modal.active, #pm-lightbox.active'
+        '.project-modal.active, .premium-modal.active, .marble-modal.active, .modal.active, #pm-lightbox.active, #mm-viewer.active'
     );
 };
 
@@ -1659,6 +1659,8 @@ window.addEventListener('load', () => {
     const mmPrefix = /\/projet\/|\/services\/|\/marbres\/|\/contact\//.test(window.location.pathname) ? '../' : '';
     let mmCurrentId = null;
     let mmBusy = false;
+    let mmViewerSync = null;   // set by mmSetupViewer (full-screen photo)
+    let mmViewerClose = null;
 
     // Products the visitor can browse = the cards visible on the page, in order
     // (respects the search / Marbres / Granites filters); falls back to all products.
@@ -1700,6 +1702,7 @@ window.addEventListener('load', () => {
                 if (p) new Image().src = p.image_path.startsWith('http') ? p.image_path : mmPrefix + p.image_path;
             });
         }
+        if (mmViewerSync) mmViewerSync();
     };
 
     window.openMarbleModal = function (productId) {
@@ -1774,6 +1777,8 @@ window.addEventListener('load', () => {
             counter.className = 'mm-counter';
             imageSide.appendChild(counter);
         }
+
+        mmSetupViewer(modalEl);
 
         const isOpen = () => modalEl.classList.contains('active');
         const wrapper = modalEl.querySelector('.modal-wrapper');
@@ -1861,9 +1866,161 @@ window.addEventListener('load', () => {
         }
     }
 
+    // Full-screen image viewer: tap the product photo in the sheet.
+    // Tap / click = zoom in on that spot (tap again to zoom out), drag = pan when
+    // zoomed, swipe or arrow keys = previous / next product,
+    // Esc / close button / tap outside the photo / swipe down = close.
+    function mmSetupViewer(modalEl) {
+        const imageSide = modalEl.querySelector('.modal-image-side');
+        const srcImg = document.getElementById('modal-marble-img');
+        if (!imageSide || !srcImg || document.getElementById('mm-viewer')) return;
+
+        const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>`;
+
+        const expandBtn = document.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'mm-expand';
+        expandBtn.setAttribute('aria-label', 'Voir l’image en plein écran');
+        expandBtn.innerHTML = icon('M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7');
+        imageSide.appendChild(expandBtn);
+        imageSide.classList.add('mm-zoomable');
+
+        const viewer = document.createElement('div');
+        viewer.id = 'mm-viewer';
+        viewer.className = 'mm-viewer';
+        viewer.setAttribute('role', 'dialog');
+        viewer.setAttribute('aria-modal', 'true');
+        viewer.setAttribute('aria-label', 'Image en plein écran');
+        viewer.innerHTML = `
+            <div class="mm-viewer-stage"><img class="mm-viewer-img" alt="" draggable="false"></div>
+            <div class="mm-viewer-caption"></div>
+            <button type="button" class="mm-viewer-close" aria-label="Fermer">${icon('M6 6l12 12M18 6L6 18')}</button>
+            <button type="button" class="mm-viewer-nav mm-viewer-prev" aria-label="Produit précédent">${icon('M19 12H5M12 19l-7-7 7-7')}</button>
+            <button type="button" class="mm-viewer-nav mm-viewer-next" aria-label="Produit suivant">${icon('M5 12h14M12 5l7 7-7 7')}</button>`;
+        document.body.appendChild(viewer);
+
+        const stage = viewer.querySelector('.mm-viewer-stage');
+        const img = viewer.querySelector('.mm-viewer-img');
+        const caption = viewer.querySelector('.mm-viewer-caption');
+        const isActive = () => viewer.classList.contains('active');
+        const ZOOM = 2.5;
+        let zoomed = false, tx = 0, ty = 0;
+
+        const apply = (animate) => {
+            img.style.transition = animate ? 'transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1)' : 'none';
+            img.style.transform = zoomed ? `translate(${tx}px, ${ty}px) scale(${ZOOM})` : '';
+            viewer.classList.toggle('is-zoomed', zoomed);
+        };
+        // Keep the zoomed photo inside its bounds while panning
+        const clamp = () => {
+            const mx = Math.max(0, (img.offsetWidth * ZOOM - stage.clientWidth) / 2);
+            const my = Math.max(0, (img.offsetHeight * ZOOM - stage.clientHeight) / 2);
+            tx = Math.max(-mx, Math.min(mx, tx));
+            ty = Math.max(-my, Math.min(my, ty));
+        };
+        const resetZoom = (animate) => { zoomed = false; tx = ty = 0; apply(animate); };
+        const zoomAt = (cx, cy) => {
+            const r = stage.getBoundingClientRect();
+            zoomed = true;
+            tx = -(cx - (r.left + r.width / 2)) * (ZOOM - 1);
+            ty = -(cy - (r.top + r.height / 2)) * (ZOOM - 1);
+            clamp();
+            apply(true);
+        };
+
+        mmViewerSync = () => {
+            if (!isActive()) return;
+            img.src = srcImg.currentSrc || srcImg.src;
+            img.alt = srcImg.alt || '';
+            const title = document.getElementById('modal-marble-title');
+            const counter = document.getElementById('mm-counter');
+            caption.textContent = [title && title.textContent.trim(), counter && counter.textContent]
+                .filter(Boolean).join('  ·  ');
+            const single = mmGetList().length < 2;
+            viewer.querySelectorAll('.mm-viewer-nav').forEach(b => { b.hidden = single; });
+            resetZoom(false);
+        };
+
+        const open = () => {
+            if (!modalEl.classList.contains('active')) return;
+            viewer.classList.add('active');
+            mmViewerSync();
+            viewer.querySelector('.mm-viewer-close').focus({ preventScroll: true });
+        };
+        const close = () => {
+            if (!isActive()) return;
+            viewer.classList.remove('active');
+            resetZoom(false);
+            if (modalEl.classList.contains('active')) expandBtn.focus({ preventScroll: true });
+        };
+        mmViewerClose = close;
+        const go = (dir) => window.navigateMarbleModal(dir); // → mmFill → mmViewerSync
+
+        // Open on a tap on the photo. A horizontal swipe on the sheet never gets
+        // here: the sheet's capture-phase click guard swallows post-drag clicks.
+        imageSide.addEventListener('click', (e) => {
+            if (e.target.closest('.mm-nav')) return;
+            open();
+        });
+
+        viewer.querySelector('.mm-viewer-close').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+        viewer.querySelector('.mm-viewer-prev').addEventListener('click', (e) => { e.stopPropagation(); go(-1); });
+        viewer.querySelector('.mm-viewer-next').addEventListener('click', (e) => { e.stopPropagation(); go(1); });
+
+        // Keys (capture phase, so Esc closes only the viewer and not the sheet)
+        window.addEventListener('keydown', (e) => {
+            if (!isActive()) return;
+            if (e.key === 'Escape') {
+                e.preventDefault(); e.stopImmediatePropagation(); close();
+            } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault(); e.stopImmediatePropagation();
+                go(e.key === 'ArrowRight' ? 1 : -1);
+            }
+        }, true);
+
+        // Pointer: tap = zoom toggle (or close when outside the photo),
+        // drag = pan when zoomed, swipe = change product / swipe down = close.
+        let down = false, pid = null, sx = 0, sy = 0, lx = 0, ly = 0, moved = false, onImg = false;
+        viewer.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            down = true; moved = false; pid = e.pointerId;
+            onImg = e.target === img; // pointer capture retargets pointerup to the viewer
+            sx = lx = e.clientX; sy = ly = e.clientY;
+            try { viewer.setPointerCapture(pid); } catch (err) { }
+        });
+        viewer.addEventListener('pointermove', (e) => {
+            if (!down || e.pointerId !== pid) return;
+            if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) moved = true;
+            if (moved && zoomed) {
+                tx += e.clientX - lx;
+                ty += e.clientY - ly;
+                clamp();
+                apply(false);
+            }
+            lx = e.clientX; ly = e.clientY;
+        });
+        viewer.addEventListener('pointerup', (e) => {
+            if (!down || e.pointerId !== pid) return;
+            down = false;
+            const dx = e.clientX - sx, dy = e.clientY - sy;
+            if (!moved) {
+                if (zoomed) resetZoom(true);
+                else if (onImg) zoomAt(e.clientX, e.clientY);
+                else close();
+            } else if (!zoomed) {
+                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+                else if (dy > 90 && dy > Math.abs(dx)) close();
+            }
+        });
+        viewer.addEventListener('pointercancel', () => { down = false; });
+        viewer.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+        window.addEventListener('resize', () => { if (zoomed) { clamp(); apply(false); } }, { passive: true });
+    }
+
     window.closeMarbleModal = function () {
         const modalEl = document.getElementById('marble-detail-modal');
         if (!modalEl) return;
+        if (mmViewerClose) mmViewerClose();
         modalEl.classList.remove('active');
         document.body.style.overflow = '';
     };
