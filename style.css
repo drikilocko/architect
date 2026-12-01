@@ -8371,3 +8371,94 @@ html body.nav-open .menu-toggle .bar {
 html body.nav-open:not(.home) .menu-toggle {
     mix-blend-mode: normal !important;
 }
+
+/* ===================== FR / EN SWITCH (built by i18n.js, next to the burger) ===================== */
+.lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 32px;
+    border: 1px solid currentColor;
+    color: #fff;
+    font-family: var(--font-body, 'Manrope', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    line-height: 1;
+    flex: none;
+    position: relative;
+    z-index: 2;
+}
+
+.lang-switch button {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 6px 4px;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lang-switch button.is-active {
+    opacity: 1;
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .lang-switch button:not(.is-active):hover {
+        opacity: 0.85;
+    }
+}
+
+.lang-switch button:focus-visible {
+    outline: 2px solid #c0392b;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.lang-switch .lang-sep {
+    opacity: 0.35;
+}
+
+/* Home: dark text over the light header */
+body.home .lang-switch {
+    color: #141414;
+    border-color: rgba(20, 20, 20, 0.25);
+}
+
+/* Marbres page: the navbar turns plain white when the toolbar sticks */
+body.collection-stuck:not(.nav-open) .lang-switch {
+    color: #000;
+}
+
+@media (max-width: 991px) {
+    /* Sits right before the burger, on the same centre line */
+    .navbar > .lang-switch {
+        margin-left: auto;
+        margin-right: 14px;
+    }
+
+    body.home .navbar > .lang-switch {
+        margin-right: 0;
+        height: 30px;
+    }
+}
+
+@media (min-width: 992px) {
+    /* Links + switch grouped on the right */
+    .navbar > .nav-links {
+        margin-left: auto;
+    }
+
+    .navbar > .lang-switch {
+        margin-left: 22px;
+    }
+}
