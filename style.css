@@ -8214,3 +8214,160 @@ html.pm-flip-run #pm-flip-layer .flip-ghost {
 .project-modal.pm-flip-closing .pm-details {
     animation: flipOut 0.26s ease forwards;
 }
+
+/* ===================== BURGER MENU v2: CREAM, LEFT-ALIGNED (all pages) =====================
+   Replaces the full black overlay: soft cream veil (slightly see-through), dark text,
+   links aligned left with index numbers and hairlines, staggered entrance
+   (transform / opacity only). The brand stays visible top-left. */
+html body.nav-open .navbar {
+    mix-blend-mode: normal !important;
+}
+
+html body.nav-open .nav-links {
+    /* light cream veil: the page shows through, softly blurred so the links stay crisp */
+    background: rgba(246, 241, 232, 0.86) !important;
+    background-color: rgba(246, 241, 232, 0.86) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;
+    backdrop-filter: blur(14px) saturate(120%) !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    padding: 118px 32px 40px !important;
+    counter-reset: navitem;
+    overflow-y: auto;
+}
+
+html body.nav-open .nav-links::before {
+    content: 'ARTECH.';
+    position: absolute;
+    top: var(--nav-brand-center, 44px);
+    left: var(--nav-brand-left, 38px);
+    transform: translateY(-50%);
+    font-family: var(--font-display, 'Manrope', sans-serif);
+    font-weight: 800;
+    font-size: 1.35rem;
+    letter-spacing: 1px;
+    color: #141414;
+    line-height: 1;
+}
+
+html body.nav-open .nav-links li {
+    counter-increment: navitem;
+    width: 100% !important;
+    text-align: left !important;
+    margin: 0 !important;
+    border-bottom: 1px solid rgba(20, 20, 20, 0.08);
+    animation: navItemIn 0.55s cubic-bezier(.22, 1, .36, 1) both !important;
+}
+
+html body.nav-open .nav-links li:last-child {
+    border-bottom: 0;
+}
+
+html body.nav-open .nav-links li:nth-child(1) { animation-delay: 0.04s !important; }
+html body.nav-open .nav-links li:nth-child(2) { animation-delay: 0.09s !important; }
+html body.nav-open .nav-links li:nth-child(3) { animation-delay: 0.14s !important; }
+html body.nav-open .nav-links li:nth-child(4) { animation-delay: 0.19s !important; }
+html body.nav-open .nav-links li:nth-child(5) { animation-delay: 0.24s !important; }
+html body.nav-open .nav-links li:nth-child(6) { animation-delay: 0.29s !important; }
+
+@keyframes navItemIn {
+    from { opacity: 0; transform: translateX(-24px); }
+    to { opacity: 1; transform: none; }
+}
+
+html body.nav-open .nav-links a:not(.btn-contact) {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: baseline;
+    margin: 0 !important;
+    gap: 16px;
+    width: 100%;
+    padding: 20px 0 !important;
+    color: #141414 !important;
+    font-size: clamp(1.5rem, 6.4vw, 2.1rem) !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+    text-align: left;
+}
+
+html body.nav-open .nav-links a:not(.btn-contact)::before {
+    content: counter(navitem, decimal-leading-zero);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #c0392b;
+    transform: translateY(-2px);
+}
+
+html body.nav-open .nav-links a .nav-text-top {
+    color: #141414 !important;
+}
+
+html body.nav-open .nav-links a.active:not(.btn-contact) .nav-text-top,
+html body.nav-open .nav-links a:not(.btn-contact):active .nav-text-top {
+    color: #c0392b !important;
+}
+
+html body.nav-open .nav-links li:has(.btn-contact) {
+    padding-top: 28px;
+}
+
+html body.nav-open .nav-links a.btn-contact {
+    display: inline-flex !important;
+    background: #c0392b !important;
+    color: #fff !important;
+    box-shadow: 0 10px 26px rgba(192, 57, 43, 0.3) !important;
+    margin-top: 0 !important;
+    padding: 15px 34px !important;
+}
+
+html body.nav-open .nav-links a.btn-contact .nav-text-top {
+    color: #fff !important;
+}
+
+html body.nav-open .menu-toggle .bar {
+    background: #141414 !important;
+}
+
+@media (max-width: 991px) {
+    /* Home: logo and burger share the same centre line (22px), clear of the video card */
+    body.home #main-header {
+        height: 44px;
+    }
+
+    body.home .menu-toggle,
+    body.home.nav-open .menu-toggle {
+        top: 2px !important;
+        width: 40px;
+        height: 40px;
+        padding: 12px 9px;
+    }
+
+    /* Other pages: the close (X) stays exactly where the burger was */
+    html body.nav-open:not(.home) .menu-toggle {
+        top: 35px !important;
+        right: 38px !important;
+    }
+
+    body.home .nav-links {
+        --nav-brand-center: 22px;
+        --nav-brand-left: 20px;
+    }
+
+    body.home.nav-open .menu-toggle {
+        background: rgba(20, 20, 20, 0.06) !important;
+        border-color: rgba(20, 20, 20, 0.1) !important;
+    }
+
+    html body.nav-open .nav-links {
+        padding-top: 96px !important;
+    }
+}
+
+/* Non-home pages: the burger is blended "difference" over the page; on the cream
+   menu it must be plain dark */
+html body.nav-open:not(.home) .menu-toggle {
+    mix-blend-mode: normal !important;
+}

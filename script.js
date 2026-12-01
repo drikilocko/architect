@@ -1262,6 +1262,10 @@ const viewHistory = (() => {
             stack.push({ name, close });
             try { history.pushState({ ...(history.state || {}), artechView: name, artechDepth: stack.length }, ''); } catch (e) { }
         },
+        // Navigation is about to happen (menu link): drop the view without going back
+        forget(name) {
+            for (let k = stack.length - 1; k >= 0; k--) if (stack[k].name === name) { stack.splice(k); return; }
+        },
         // The view closed by itself: drop its entry (and any entry above it)
         release(name) {
             let i = -1;
@@ -2599,16 +2603,29 @@ const initMobileMenu = () => {
     const navLinks = document.querySelector('.nav-links');
     if (!toggle || !navLinks) return;
 
-    const openMenu = () => document.body.classList.add('nav-open');
-    const closeMenu = () => document.body.classList.remove('nav-open');
+    // Menu = a view: Back closes it; the hero video pauses behind it (nothing to decode)
+    const heroVideo = document.getElementById('hero-video');
+    let videoWasPlaying = false;
+    const setMenu = (open, viaLink) => {
+        if (open === document.body.classList.contains('nav-open')) return;
+        document.body.classList.toggle('nav-open', open);
+        if (open) {
+            viewHistory.open('menu', () => setMenu(false, true));
+            if (heroVideo && !heroVideo.paused) { videoWasPlaying = true; heroVideo.pause(); }
+        } else {
+            if (viaLink) viewHistory.forget('menu'); else viewHistory.release('menu');
+            if (heroVideo && videoWasPlaying) { videoWasPlaying = false; heroVideo.play().catch(() => { }); }
+        }
+    };
+    const closeMenu = () => setMenu(false);
 
     toggle.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.body.classList.toggle('nav-open');
+        setMenu(!document.body.classList.contains('nav-open'));
     });
 
     navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', closeMenu);
+        link.addEventListener('click', () => setMenu(false, true));
     });
 
     document.addEventListener('click', (e) => {
