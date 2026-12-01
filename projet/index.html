@@ -767,7 +767,7 @@
                         </div>
                     ` : `
                         <div class="zigzag-image">
-                            <img src="../${imageFile}" alt="${project.name}" loading="lazy" decoding="async" onerror="this.src='../projet/1.jpg'">
+                            <img src="../${window.projectThumb ? window.projectThumb(imageFile) : imageFile}" alt="${project.name}" loading="lazy" decoding="async" onerror="if(this.src.indexOf('projet-thumbs')>-1){this.src='../${imageFile}'}else{this.onerror=null;this.src='../projet/1.jpg'}">
                         </div>
                     `;
                     const textHtml = `

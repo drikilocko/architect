@@ -1367,6 +1367,11 @@ const flipContainRect = (box, natW, natH) => {
     return { left: r.left + pl + (cw - w) / 2, top: r.top + pt + (ch - h) / 2, width: w, height: h };
 };
 
+// Light WebP version of a project gallery photo (make_project_thumbs.py).
+// The lightbox keeps the full-size original.
+window.projectThumb = (path) => (!path || /^https?:/.test(path)) ? path
+    : 'assets/projet-thumbs/' + path.replace(/^assets\//, '').replace(/\.[^./]+$/, '') + '.webp';
+
 // ===================== PROJECT MODAL LOGIC =====================
 window.openProjectModal = (id) => {
     const data = window.projectData && window.projectData[id] ? window.projectData[id] : null;
@@ -1404,8 +1409,11 @@ window.openProjectModal = (id) => {
             // Videos load lazily (defer src until scrolled into view)
             return `<div class="pm-media-card" onclick="openProjectLightbox(${id}, ${index})"><video data-src="${src}" muted autoplay loop playsinline preload="none"></video></div>`;
         }
-        // Images load immediately with direct src — no lazy observer needed in modals
-        return `<div class="pm-media-card" onclick="openProjectLightbox(${id}, ${index})"><img src="${src}" alt="Média Projet ARTECH MARBRERIE AFRIQUE" decoding="async" onerror="this.onerror=null; this.src='${fallback}';"></div>`;
+        // Light WebP thumbnail in the row (full image only in the lightbox);
+        // the first visible cards load at once, the rest lazily as the row scrolls.
+        const thumb = item.file_path.startsWith('http') ? src : assetPrefix + window.projectThumb(item.file_path);
+        const eager = index < 3;
+        return `<div class="pm-media-card" onclick="openProjectLightbox(${id}, ${index})"><img src="${thumb}" data-full="${src}" alt="Média Projet ARTECH MARBRERIE AFRIQUE" ${eager ? (index === 0 ? 'fetchpriority="high"' : '') : 'loading="lazy"'} decoding="async" onerror="if(this.src.indexOf('projet-thumbs')>-1){this.src=this.dataset.full}else{this.onerror=null;this.src='${fallback}'}"></div>`;
     }).join('');
     row.innerHTML = cardsHtml;
 
@@ -1539,6 +1547,16 @@ function pmFlipOpen(source, modal, row) {
     pmFlip.busy = true;
     modal.classList.add('pm-flip-opening', 'pm-flip-entering');
     card.classList.add('is-flip-target', 'flip-landed');
+    // Put the row exactly on its snap point NOW: otherwise scroll-snap re-aligns it
+    // a few frames later and the photo jumps when the ghost hands over.
+    const rr = row.getBoundingClientRect();
+    const snapPad = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0;
+    const delta = card.getBoundingClientRect().left - (rr.left + snapPad);
+    if (Math.abs(delta) > 0.5) {
+        row.style.scrollSnapType = 'none';
+        row.scrollLeft += delta;
+        requestAnimationFrame(() => requestAnimationFrame(() => { row.style.scrollSnapType = ''; }));
+    }
     const big = card.getBoundingClientRect();
     const g = pmFlipGhost();
     const f = flipPlace(g, source.img.currentSrc || source.img.src, big, source.rect, 0, 0, source.img.naturalWidth, source.img.naturalHeight);
@@ -1822,7 +1840,7 @@ const initModalSlider = (row) => {
         if (!card) return;
         const img = card.querySelector('img');
         const video = card.querySelector('video');
-        if (img) openLightbox(img.src, 'image');
+        if (img) openLightbox(img.dataset.full || img.src, 'image');
         else if (video) openLightbox(video.src, 'video');
     });
 };
