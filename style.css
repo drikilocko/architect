@@ -5519,6 +5519,51 @@ body.loaded .hero-left-stack .btn-callnow {
     animation-delay: 3.65s !important;
 }
 
+/* Hero CTAs stacked: call (glass) + "Découvrir nos marbres" (brand red), same width */
+.hero-left-stack .hero-center-action {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    align-self: flex-start;
+}
+
+.hero-left-stack .btn-marbres {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #c0392b;
+    border-color: #c0392b;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(192, 57, 43, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.hero-left-stack .btn-marbres svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    transition: transform 0.3s ease;
+}
+
+.hero-left-stack .btn-marbres:hover {
+    background: #a93226;
+    border-color: #a93226;
+    color: #fff;
+}
+
+.hero-left-stack .btn-marbres:hover svg {
+    transform: translateX(4px);
+}
+
+body.loaded .hero-left-stack .btn-marbres {
+    animation-delay: 3.8s !important;
+}
+
+html.no-intro body.loaded .hero-left-stack .btn-marbres {
+    animation-delay: 0.9s !important;
+}
+
 @media (max-width: 768px) {
     .hero-left-stack {
         top: 5vh;
@@ -6245,6 +6290,10 @@ html.no-intro body.loaded .scroll-indicator-wrapper {
 
 html.no-intro body.loaded .hero-left-stack .btn-callnow {
     animation-delay: 0.79s !important;
+}
+
+html.no-intro body.loaded .hero-left-stack .btn-marbres {
+    animation-delay: 0.9s !important;
 }
 
 /* ===================== HERO MARBLE SLIDER (marbles & granites) ===================== */
