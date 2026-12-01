@@ -405,235 +405,93 @@ window.addEventListener('load', () => {
     }
 });
 
-// ===================== INSTANT PRELOADER INITIALIZATION =====================
+// ===================== PRELOADER (split intro) =====================
+// Same intro as before (two photo panels, % counter, progress bar, panels split
+// open), rebuilt so it never fights the page underneath:
+//  - only transform / opacity animate (GPU): no filter blur on the page, no
+//    animated brightness on the photos, the bar is scaleX instead of width;
+//  - the hero video stays paused while it is hidden, and starts on the reveal;
+//  - one short rAF loop for the counter, stopped as soon as the intro ends.
 const initPreloader = () => {
     const preloader = document.getElementById('new-preloader');
-    const startBtn = document.getElementById('start-btn');
+    if (!preloader) return;
     const barEl = document.getElementById('preloader-bar');
     const percentEl = document.getElementById('preloader-percent');
-    const statusEl = document.getElementById('preloader-status');
-
-    if (!preloader) return;
+    const heroVideo = document.getElementById('hero-video');
 
     const PRELOADER_KEY = 'artech_marbrerie_afrique_preloader_last_shown';
     const PRELOADER_COOLDOWN = 24 * 60 * 60 * 1000;
+    const DURATION_MS = 2500;      // intro length (same as before)
+    const SPLIT_MS = 1500;         // panels opening
 
-    const shouldShowPreloader = () => {
+    const shouldShow = () => {
         try {
             const last = localStorage.getItem(PRELOADER_KEY);
-            if (!last) return true;
-            return (Date.now() - parseInt(last, 10)) >= PRELOADER_COOLDOWN;
-        } catch (e) {
-            return true;
-        }
+            return !last || (Date.now() - parseInt(last, 10)) >= PRELOADER_COOLDOWN;
+        } catch (e) { return true; }
     };
 
-    const markPreloaderShown = () => {
-        try {
-            localStorage.setItem(PRELOADER_KEY, String(Date.now()));
-        } catch (e) { }
-    };
-
-    const dismissPreloader = () => {
-        preloader.classList.add('active');
+    if (!shouldShow() || document.documentElement.classList.contains('no-intro')) {
+        preloader.remove();
         document.body.classList.remove('is-loading');
         document.body.classList.add('loaded');
-        markPreloaderShown();
-
-        const heroVideo = document.getElementById('hero-video');
-        if (heroVideo) heroVideo.play().catch(() => { });
-
-        setTimeout(() => {
-            preloader.classList.remove('active');
-            preloader.style.display = 'none';
-        }, 1500);
-    };
-
-    const showConnectionError = () => {
-        if (!preloader || !startBtn) return;
-        if (barEl) barEl.style.width = '100%';
-        if (percentEl) percentEl.textContent = '100%';
-        if (statusEl) statusEl.classList.add('is-visible');
-        startBtn.classList.add('is-visible');
-        const topText = startBtn.querySelector('.start-text-top');
-        const bottomText = startBtn.querySelector('.start-text-bottom');
-        if (topText) topText.textContent = 'CONTINUER';
-        if (bottomText) bottomText.textContent = 'CONTINUER';
-    };
-
-    const waitForVideo = () => {
-        return new Promise((resolve) => {
-            const heroVideo = document.getElementById('hero-video');
-            if (!heroVideo) {
-                resolve();
-                return;
-            }
-
-            if (heroVideo.readyState >= 3) {
-                resolve();
-                return;
-            }
-
-            const onCanPlay = () => {
-                cleanup();
-                resolve();
-            };
-
-            const onError = () => {
-                cleanup();
-                resolve();
-            };
-
-            const cleanup = () => {
-                heroVideo.removeEventListener('canplaythrough', onCanPlay);
-                heroVideo.removeEventListener('error', onError);
-                heroVideo.removeEventListener('loadeddata', onCanPlay);
-            };
-
-            heroVideo.addEventListener('canplaythrough', onCanPlay, { once: true });
-            heroVideo.addEventListener('loadeddata', onCanPlay, { once: true });
-            heroVideo.addEventListener('error', onError, { once: true });
-        });
-    };
-
-    if (!shouldShowPreloader()) {
-        preloader.style.display = 'none';
-        preloader.classList.remove('active');
-        document.body.classList.remove('is-loading');
-        document.body.classList.add('loaded');
-    } else if (barEl) {
-        preloader.style.display = '';
-        preloader.classList.remove('active');
-        document.body.classList.add('is-loading');
-        document.body.classList.remove('loaded');
-
-        const TIMEOUT_MS = 5000;  // 5s avant d'afficher le bouton Actualiser
-        const MIN_DURATION_MS = 2500;
-
-        let resolved = false;
-        let timeoutId = null;
-        let progressFrame = null;
-        let startTime = null;
-        // The hero video has a poster image that stands in until it plays,
-        // so the intro never waits on the video download (only MIN_DURATION_MS).
-        const _heroVid = document.getElementById('hero-video');
-        let videoReady = !!(_heroVid && _heroVid.getAttribute('poster'));
-
-        const customEase = (t) => {
-            if (t <= 0) return 0;
-            if (t >= 1) return 100;
-            if (t < 0.5) return (t / 0.5) * 10;
-            if (t < 0.8) return 10 + ((t - 0.5) / 0.3) * 60;
-            return 70 + ((t - 0.8) / 0.2) * 30;
-        };
-
-        const setProgress = (progress) => {
-            const p = Math.max(0, Math.min(100, progress));
-            if (barEl) barEl.style.width = p + '%';
-            if (percentEl) percentEl.textContent = Math.floor(p) + '%';
-        };
-
-        const getVideoLoadProgress = () => {
-            const heroVideo = document.getElementById('hero-video');
-            if (!heroVideo || !heroVideo.duration || !isFinite(heroVideo.duration)) return null;
-
-            try {
-                if (heroVideo.buffered && heroVideo.buffered.length > 0) {
-                    const bufferedEnd = heroVideo.buffered.end(heroVideo.buffered.length - 1);
-                    return (bufferedEnd / heroVideo.duration) * 100;
-                }
-            } catch (e) { }
-
-            return null;
-        };
-
-        const showConnectionError = () => {
-            setProgress(100);
-            if (statusEl) statusEl.classList.add('is-visible');
-            if (startBtn) {
-                // Change button to "ACTUALISER" → reloads the page
-                const topText = startBtn.querySelector('.start-text-top');
-                const bottomText = startBtn.querySelector('.start-text-bottom');
-                if (topText) topText.textContent = 'ACTUALISER';
-                if (bottomText) bottomText.textContent = 'ACTUALISER';
-                startBtn.classList.add('is-visible');
-                // Override click: reload instead of entering the site
-                startBtn.addEventListener('click', () => {
-                    window.location.reload();
-                }, { once: true });
-            }
-        };
-
-        const finish = () => {
-            if (resolved) return;
-            resolved = true;
-            if (timeoutId) clearTimeout(timeoutId);
-            if (progressFrame) cancelAnimationFrame(progressFrame);
-            setProgress(100);
-            dismissPreloader();
-        };
-
-        const animateProgress = (timestamp) => {
-            if (resolved) return;
-            if (!startTime) startTime = timestamp;
-            const elapsed = timestamp - startTime;
-
-            if (videoReady && elapsed >= MIN_DURATION_MS) {
-                finish();
-                return;
-            }
-
-            const videoP = getVideoLoadProgress();
-            if (videoP !== null && videoP >= 100) {
-                videoReady = true;
-            }
-
-            if (videoReady) {
-                const remaining = Math.max(0, MIN_DURATION_MS - elapsed);
-                const t = 1 - remaining / MIN_DURATION_MS;
-                setProgress(customEase(Math.min(t, 1)));
-            } else {
-                const fakeProgress = Math.min((elapsed / MIN_DURATION_MS) * 100, 95);
-                setProgress(fakeProgress);
-            }
-
-            progressFrame = requestAnimationFrame(animateProgress);
-        };
-
-        const heroVideo = document.getElementById('hero-video');
-        if (heroVideo) {
-            heroVideo.addEventListener('progress', () => {
-                if (resolved) return;
-                const p = getVideoLoadProgress();
-                if (p !== null && p >= 100) {
-                    videoReady = true;
-                }
-            });
-        }
-
-        progressFrame = requestAnimationFrame(animateProgress);
-
-        timeoutId = setTimeout(() => {
-            if (resolved) return;
-            resolved = true;
-            if (progressFrame) cancelAnimationFrame(progressFrame);
-            showConnectionError();
-        }, TIMEOUT_MS);
-
-        if (startBtn) {
-            // Click = enter site only if loading succeeded (not overridden by showConnectionError)
-            startBtn.addEventListener('click', () => {
-                if (resolved) return;
-                finish();
-            }, { once: true });
-        }
-
-        waitForVideo().then(() => {
-            videoReady = true;
-            if (resolved) return;
-            if (!startTime) startTime = performance.now();
-        });
+        return;
     }
+
+    document.body.classList.add('is-loading');
+    document.body.classList.remove('loaded');
+
+    // Keep the hidden hero video from decoding frames under the intro
+    const holdVideo = () => { if (document.body.classList.contains('is-loading')) heroVideo.pause(); };
+    if (heroVideo) {
+        heroVideo.pause();
+        heroVideo.addEventListener('play', holdVideo);
+    }
+
+    // Same progress curve as the original intro (slow start, fast middle, settle)
+    const curve = (t) => {
+        if (t <= 0) return 0;
+        if (t >= 1) return 100;
+        if (t < 0.5) return (t / 0.5) * 10;
+        if (t < 0.8) return 10 + ((t - 0.5) / 0.3) * 60;
+        return 70 + ((t - 0.8) / 0.2) * 30;
+    };
+
+    let t0 = 0;
+    let shown = -1;
+    let done = false;
+    const setProgress = (p) => {
+        const v = Math.floor(p);
+        if (barEl) barEl.style.transform = `scaleX(${(p / 100).toFixed(4)})`;
+        if (percentEl && v !== shown) { shown = v; percentEl.textContent = v + '%'; }
+    };
+
+    const finish = () => {
+        if (done) return;
+        done = true;
+        setProgress(100);
+        try { localStorage.setItem(PRELOADER_KEY, String(Date.now())); } catch (e) { }
+        preloader.classList.add('active');           // panels split open (transform)
+        document.body.classList.remove('is-loading');
+        document.body.classList.add('loaded');       // hero reveals (same timings)
+        if (heroVideo) {
+            heroVideo.removeEventListener('play', holdVideo);
+            heroVideo.play().catch(() => { });
+        }
+        setTimeout(() => preloader.remove(), SPLIT_MS + 100);
+    };
+
+    const tick = (now) => {
+        if (done) return;
+        if (!t0) t0 = now;
+        const t = (now - t0) / DURATION_MS;
+        setProgress(curve(Math.min(t, 1)));
+        if (t >= 1) finish();
+        else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // Safety net: a background tab pauses rAF; never keep the site hidden
+    setTimeout(finish, DURATION_MS + 1500);
 };
 
 // Start preloader IMMEDIATELY without waiting for window load event!
@@ -1306,7 +1164,7 @@ const initMarbleHoverBackground = () => {
 // thread is busy building the view / decoding photos (clip-path could not: it froze
 // for 150-200 ms frames). The curve is sampled into keyframes so the inner photo is
 // never stretched: at every step it is exactly "object-fit: cover" of the box.
-const FLIP_EASE = 'cubic-bezier(.16, 1, .3, 1)';
+const FLIP_EASE = 'cubic-bezier(.22, 1, .36, 1)';   // decisive landing, no long crawl
 const flipReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const flipMakeGhost = (parent) => {
@@ -1608,7 +1466,7 @@ function pmFlipOpen(source, modal, row) {
     });
     const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease', fill: 'both' });
     // Shorter trip with a decisive landing (no long crawl at the end)
-    flipRun(g, f, 'in', 720, 'cubic-bezier(.22, 1, .36, 1)').then(() => {
+    flipRun(g, f, 'in', 720).then(() => {
         // Hand-over: the real photo appears UNDER the ghost, then the ghost fades away
         modal.classList.remove('pm-flip-opening');
         card.classList.remove('is-flip-target');
@@ -1666,8 +1524,8 @@ function pmFlipClose() {
     backdrop.style.opacity = '1';
 
     requestAnimationFrame(() => {
-        backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
-        flipRun(g, f, 'out', 820).then(() => {
+        backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, delay: 180, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+        flipRun(g, f, 'out', 620).then(() => {
             src.img.style.visibility = '';
             return g.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
         }).catch(() => { }).then(() => {
@@ -2251,7 +2109,7 @@ window.addEventListener('load', () => {
             const small = imageSide.getBoundingClientRect();   // measure BEFORE anything moves
             viewer.classList.add('active', 'is-entering');
             const token = ++openToken;
-            setTimeout(() => { if (token === openToken) viewer.classList.remove('is-entering'); }, 1650);
+            setTimeout(() => { if (token === openToken) viewer.classList.remove('is-entering'); }, 1400);
             mmViewerSync();
             viewer.querySelector('.mm-viewer-close').focus({ preventScroll: true });
             stopBackdrop();
@@ -2263,9 +2121,9 @@ window.addEventListener('load', () => {
             const f = flipPlace(ghost, srcImg.currentSrc || srcImg.src, big, small, srcRadius(), 0, natW, natH);
             viewer.classList.add('is-opening');
             srcImg.style.visibility = 'hidden';
-            const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease', fill: 'both' });
+            const bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease', fill: 'both' });
             bd.finished.then(() => bd.cancel()).catch(() => { });
-            flipRun(ghost, f, 'in', 950).then(() => {
+            flipRun(ghost, f, 'in', 720).then(() => {
                 viewer.classList.remove('is-opening');
                 srcImg.style.visibility = '';
                 flipReset(ghost);
@@ -2311,8 +2169,8 @@ window.addEventListener('load', () => {
             viewer.classList.remove('is-entering');
             viewer.classList.add('is-closing');                // layout settles before the first frame
             requestAnimationFrame(() => {
-                backdrop.animate([{ opacity: fromDim }, { opacity: 0 }], { duration: 520, delay: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
-                flipRun(ghost, f, 'out', 820).then(() => {
+                backdrop.animate([{ opacity: fromDim }, { opacity: 0 }], { duration: 440, delay: 180, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+                flipRun(ghost, f, 'out', 620).then(() => {
                     srcImg.style.visibility = '';
                     return ghost.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
                 }).catch(() => { }).then(finishClose);
