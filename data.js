@@ -302,7 +302,6 @@ window.serviceData = {
       { type: 'image', file_path: 'assets/tombe/IMG_6319.jpg' },
       { type: 'image', file_path: 'assets/tombe/IMG_6418.jpg' },
       { type: 'image', file_path: 'assets/tombe/IMG_6420.jpg' },
-      { type: 'image', file_path: 'assets/tombe/IMG_6428.jpg' },
       { type: 'image', file_path: 'assets/tombe/IMG_6432.jpg' }
     ]
   },

@@ -215,5 +215,5 @@
     window.__artechI18nStart = start;
     // Blocking load of the dictionary right after this script (same origin,
     // EN visitors only), so translation is ready before the body is parsed.
-    document.write('<script src="' + base + 'i18n-en.js?v=1" onload="window.__artechI18nStart&&window.__artechI18nStart()"><\/script>');
+    document.write('<script src="' + base + 'i18n-en.js?v=2" onload="window.__artechI18nStart&&window.__artechI18nStart()"><\/script>');
 })();

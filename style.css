@@ -832,7 +832,7 @@ body::-webkit-scrollbar {
         color: #ffffff !important;
         font-size: clamp(1.3rem, 5vw, 1.8rem) !important;
         font-weight: 700 !important;
-        letter-spacing: 3px !important;
+        letter-spacing: 2px !important;
         text-transform: uppercase !important;
         text-decoration: none !important;
         display: inline-block !important;
@@ -960,7 +960,7 @@ body::-webkit-scrollbar {
 
 .projects-label {
     font-size: 0.75rem;
-    letter-spacing: 4px;
+    letter-spacing: 2.5px;
     text-transform: uppercase;
     color: rgba(0, 0, 0, 0.4);
     display: block;
@@ -1471,7 +1471,7 @@ body::-webkit-scrollbar {
     line-height: 1.4;
     font-size: 1rem;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.4);
     padding: 15px 40px;
@@ -2246,7 +2246,7 @@ body.loaded .scroll-indicator-wrapper {
 
     .voir-plus-text-wrap {
         font-size: 0.8rem;
-        letter-spacing: 3px;
+        letter-spacing: 2px;
     }
 
     .voir-plus-arrow {
@@ -2326,7 +2326,7 @@ body.loaded .scroll-indicator-wrapper {
 
 .service-card-number {
     font-size: 0.75rem;
-    letter-spacing: 4px;
+    letter-spacing: 2.5px;
     color: var(--red);
     font-weight: 700;
     margin-bottom: 12px;
@@ -2489,7 +2489,7 @@ body.loaded .scroll-indicator-wrapper {
 .explore-label-mini {
     font-size: 0.7rem;
     font-weight: 800;
-    letter-spacing: 5px;
+    letter-spacing: 3px;
     color: #000;
     text-transform: uppercase;
     transition: color 0.4s ease;
@@ -2716,7 +2716,7 @@ body.loaded .scroll-indicator-wrapper {
 
 .marbre-gallery-link {
     font-size: 0.75rem;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     font-weight: 700;
     color: #c0392b;
@@ -2727,7 +2727,7 @@ body.loaded .scroll-indicator-wrapper {
 }
 
 .marbre-gallery-link:hover {
-    letter-spacing: 5px;
+    letter-spacing: 3px;
 }
 
 /* Label on each gallery item */
@@ -2756,7 +2756,7 @@ body.loaded .scroll-indicator-wrapper {
 .gallery-item-label em {
     font-style: normal;
     font-size: 0.7rem;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #888;
     font-weight: 500;
@@ -2813,7 +2813,7 @@ body.loaded .scroll-indicator-wrapper {
 
 .services-next-label {
     font-size: 0.65rem;
-    letter-spacing: 4px;
+    letter-spacing: 2.5px;
     text-transform: uppercase;
     color: #c0392b;
     font-weight: 700;
@@ -2888,7 +2888,7 @@ body.loaded .scroll-indicator-wrapper {
 .title-pagination-right {
     font-size: 1rem;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     color: var(--accent-color);
     padding-top: 15px;
     /* Aligns with the top of the huge text */
@@ -3022,7 +3022,7 @@ body.loaded .scroll-indicator-wrapper {
 
 .cd-item span {
     font-size: 0.7rem;
-    letter-spacing: 4px;
+    letter-spacing: 2.5px;
     font-weight: 800;
     color: #c0392b;
 }
@@ -3048,7 +3048,7 @@ body.loaded .scroll-indicator-wrapper {
 .form-group label {
     font-size: 0.7rem;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     color: #888;
 }
 
@@ -3085,7 +3085,7 @@ body.loaded .scroll-indicator-wrapper {
     padding: 20px 40px;
     font-size: 0.8rem;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     cursor: pointer;
     transition: all 0.4s ease;
 }
@@ -3182,7 +3182,7 @@ body.loaded .scroll-indicator-wrapper {
 
 .footer-col h4 {
     font-size: 0.75rem;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: var(--red);
     margin-bottom: 24px;
@@ -3782,7 +3782,7 @@ body.loaded .scroll-indicator-wrapper {
     font-size: 0.7rem;
     font-weight: 700;
     color: #c0392b;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     margin-bottom: 8px;
 }
@@ -3883,7 +3883,7 @@ body.loaded .scroll-indicator-wrapper {
     border: none;
     font-size: 0.75rem;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     cursor: pointer;
     margin-top: 10px;
@@ -4096,7 +4096,7 @@ body.loaded .scroll-indicator-wrapper {
 .premium-modal-subtitle {
     font-size: 0.85rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #ff3b30;
     margin-bottom: 20px;
@@ -4200,7 +4200,7 @@ body.loaded .scroll-indicator-wrapper {
 .project-modal .pm-header-title {
     font-size: 0.8rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.5);
     padding-left: 28px;
@@ -5304,7 +5304,7 @@ body.nav-open .nav-links a {
     color: #ffffff !important;
     font-size: clamp(1.3rem, 5vw, 1.8rem) !important;
     font-weight: 700 !important;
-    letter-spacing: 3px !important;
+    letter-spacing: 2px !important;
     text-transform: uppercase !important;
     text-decoration: none !important;
     display: inline-block !important;
@@ -5544,7 +5544,7 @@ body.loaded .hero-left-stack .btn-marbres {
     animation-delay: 3.8s !important;
 }
 
-html.no-intro body.loaded .hero-left-stack .btn-marbres {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-stack .btn-marbres {
     animation-delay: 0.9s !important;
 }
 
@@ -5653,7 +5653,7 @@ h1, h2, h3,
     gap: 12px;
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: rgba(0, 0, 0, 0.55);
 }
@@ -5693,7 +5693,7 @@ h1, h2, h3,
 .mgh-tag {
     font-size: 0.65rem;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #c0392b;
 }
@@ -5788,7 +5788,7 @@ h1, h2, h3,
     gap: 12px;
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #c0392b;
 }
@@ -6038,7 +6038,7 @@ h1, h2, h3,
 .testi-link {
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #c0392b;
     text-decoration: none;
@@ -6046,7 +6046,7 @@ h1, h2, h3,
 }
 
 .testi-link:hover {
-    letter-spacing: 4.5px;
+    letter-spacing: 2.5px;
 }
 
 .testi-nav {
@@ -6181,7 +6181,8 @@ h1, h2, h3,
 
 /* ===================== RETURNING VISITOR: FAST INTRO (LCP) =====================
    html.no-intro is set in <head> before first paint when the intro was seen < 24h ago:
-   no preloader, no blur, hero reveals start ~2.4s sooner. First visit is unchanged. */
+   no preloader, no blur, hero reveals start ~2.4s sooner. After a first-visit intro,
+   html.intro-seen (added when the panels open) uses the same fast timings. */
 html.no-intro #new-preloader {
     display: none !important;
 }
@@ -6192,91 +6193,91 @@ html.no-intro #main-content {
     transition: none !important;
 }
 
-html.no-intro body.loaded .logo {
+:is(html.no-intro, html.intro-seen) body.loaded .logo {
     animation-delay: 0.1s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(1) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(1) {
     animation-delay: 0.16s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(2) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(2) {
     animation-delay: 0.19s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(3) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(3) {
     animation-delay: 0.22s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(4) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(4) {
     animation-delay: 0.25s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(5) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(5) {
     animation-delay: 0.28s !important;
 }
 
-html.no-intro body.loaded .nav-links li:nth-child(6) {
+:is(html.no-intro, html.intro-seen) body.loaded .nav-links li:nth-child(6) {
     animation-delay: 0.31s !important;
 }
 
-html.no-intro body.loaded .hero-left-list span:nth-child(1) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-list span:nth-child(1) {
     animation-delay: 0.4s !important;
 }
 
-html.no-intro body.loaded .hero-left-list span:nth-child(2) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-list span:nth-child(2) {
     animation-delay: 0.46s !important;
 }
 
-html.no-intro body.loaded .hero-left-list span:nth-child(3) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-list span:nth-child(3) {
     animation-delay: 0.52s !important;
 }
 
-html.no-intro body.loaded .hero-bottom-text p:nth-child(1) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-bottom-text p:nth-child(1) {
     animation-delay: 0.58s !important;
 }
 
-html.no-intro body.loaded .hero-bottom-text p:nth-child(2) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-bottom-text p:nth-child(2) {
     animation-delay: 0.64s !important;
 }
 
-html.no-intro body.loaded .hero-bottom-text p:nth-child(3) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-bottom-text p:nth-child(3) {
     animation-delay: 0.7s !important;
 }
 
-html.no-intro body.loaded .btn-callnow {
+:is(html.no-intro, html.intro-seen) body.loaded .btn-callnow {
     animation-delay: 0.7s !important;
 }
 
-html.no-intro body.loaded .slider-square {
+:is(html.no-intro, html.intro-seen) body.loaded .slider-square {
     animation-delay: 0.76s !important;
 }
 
-html.no-intro body.loaded .hero-socials a:nth-child(1) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-socials a:nth-child(1) {
     animation-delay: 0.88s !important;
 }
 
-html.no-intro body.loaded .hero-socials a:nth-child(2) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-socials a:nth-child(2) {
     animation-delay: 0.91s !important;
 }
 
-html.no-intro body.loaded .hero-socials a:nth-child(3) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-socials a:nth-child(3) {
     animation-delay: 0.94s !important;
 }
 
-html.no-intro body.loaded .hero-socials a:nth-child(4) {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-socials a:nth-child(4) {
     animation-delay: 0.97s !important;
 }
 
-html.no-intro body.loaded .scroll-indicator-wrapper {
+:is(html.no-intro, html.intro-seen) body.loaded .scroll-indicator-wrapper {
     animation-delay: 0.94s !important;
 }
 
-html.no-intro body.loaded .hero-left-stack .btn-callnow {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-stack .btn-callnow {
     animation-delay: 0.79s !important;
 }
 
-html.no-intro body.loaded .hero-left-stack .btn-marbres {
+:is(html.no-intro, html.intro-seen) body.loaded .hero-left-stack .btn-marbres {
     animation-delay: 0.9s !important;
 }
 
@@ -6532,7 +6533,7 @@ html.no-intro body.loaded .hero-left-stack .btn-marbres {
     gap: 12px;
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #c0392b;
     transition: color 0.5s ease;
@@ -6732,7 +6733,7 @@ html.no-intro body.loaded .hero-left-stack .btn-marbres {
     font: inherit;
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     cursor: pointer;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
@@ -7399,7 +7400,7 @@ html.no-intro body.loaded .hero-left-stack .btn-marbres {
     .faq-section .projects-label {
         color: #c0392b;
         font-weight: 600;
-        letter-spacing: 3px;
+        letter-spacing: 2px;
     }
 
     /* All questions in one list (no pagination on a phone) */
@@ -7806,7 +7807,7 @@ html.is-navigating body {
     isolation: isolate;
     font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
@@ -8460,5 +8461,86 @@ body.collection-stuck:not(.nav-open) .lang-switch {
 
     .navbar > .lang-switch {
         margin-left: 22px;
+    }
+}
+
+/* ===================== SECONDARY PAGES: SOLID HEADER =====================
+   The navbar used to be blended "difference" over the page, which made the logo and
+   links hard to read over photos / red blocks. It is now a plain white bar with dark
+   text on every page except the home page (whose header has its own design). */
+body:not(.home):not(.nav-open) > nav.navbar {
+    mix-blend-mode: normal !important;
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.07);
+}
+
+body:not(.home):not(.nav-open) > nav.navbar .nav-logo,
+body:not(.home):not(.nav-open) > nav.navbar .nav-back,
+body:not(.home):not(.nav-open) > nav.navbar .nav-links a:not(.btn-contact),
+body:not(.home):not(.nav-open) > nav.navbar .lang-switch {
+    color: #111 !important;
+}
+
+body:not(.home):not(.nav-open) .menu-toggle {
+    mix-blend-mode: normal !important;
+}
+
+body:not(.home):not(.nav-open) .menu-toggle .bar {
+    background: #111 !important;
+}
+
+@media (min-width: 992px) {
+    body:not(.home) > nav.navbar {
+        padding-top: 16px !important;
+        padding-bottom: 16px !important;
+    }
+}
+
+/* ===================== FLOATING WHATSAPP BUTTON ===================== */
+.wa-float {
+    position: fixed;
+    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 900;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    transition: transform 0.25s ease, opacity 0.3s ease;
+}
+
+.wa-float svg {
+    width: 28px;
+    height: 28px;
+}
+
+.wa-float:hover {
+    transform: scale(1.07);
+}
+
+.wa-float:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 3px;
+}
+
+/* Hidden during the intro and while a full-screen view / the menu is open */
+body.is-loading .wa-float,
+body.nav-open .wa-float,
+body:has(#project-modal.active) .wa-float,
+body:has(.marble-modal.active) .wa-float,
+body:has(#pm-lightbox.active) .wa-float {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (min-width: 992px) {
+    .wa-float {
+        right: 44px;
+        bottom: 32px;
     }
 }
