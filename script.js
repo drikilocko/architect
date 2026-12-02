@@ -93,7 +93,13 @@ const LINE_HEIGHT_PX = 100 / 6;   // deltaMode 1 normalisation (same as Lenis)
 
 // Smooth wheel only where a real mouse/trackpad drives the page
 const smoothWheelMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
-const isSmoothWheelEnabled = () => smoothWheelMQ.matches;
+// Safari (macOS): its own trackpad / mouse scrolling is already smooth. On the
+// secondary pages the wheel is left 100% native there, so scrolling can never
+// depend on our loop. The homepage keeps the smooth wheel (its scenes use it).
+const isDesktopSafari = /^((?!chrome|chromium|crios|fxios|edg|opr|android).)*safari/i.test(navigator.userAgent);
+let smoothWheelBroken = false;    // set by the watchdog below: native scroll from then on
+const isSmoothWheelEnabled = () => smoothWheelMQ.matches && !smoothWheelBroken
+    && !(isDesktopSafari && !document.body.classList.contains('home'));
 
 // Touch / keyboard input cancels any running glide so native scroll takes over
 // Easing of the current glide: wheel = SMOOTH_LERP, slide buttons = faster
@@ -127,6 +133,8 @@ const canScrollInside = (el, dy) => {
 const isScrollLocked = () =>
     document.body.style.overflow === 'hidden' || document.documentElement.style.overflow === 'hidden';
 
+const wheelWatch = { y: 0, t: 0 };
+
 window.addEventListener('wheel', (e) => {
     if (isModalActive() || isScrollLocked()) return;
     if (e.ctrlKey) return; // pinch-zoom on trackpad: leave to the browser
@@ -148,6 +156,16 @@ window.addEventListener('wheel', (e) => {
         if (!isSmoothWheelEnabled()) return; // native vertical scroll
         if (canScrollInside(e.target, e.deltaY)) return;
         delta = e.deltaY * unit * WHEEL_MULTIPLIER;
+        // Watchdog: we have been swallowing wheel events but the page has not
+        // moved for a while (loop stalled, browser refused scrollTo…): give the
+        // wheel back to the browser for good, so scrolling can never freeze.
+        const now = performance.now();
+        if (isScrollActive && Math.abs(targetY - window.scrollY) > 2) {
+            if (window.scrollY !== wheelWatch.y) { wheelWatch.y = window.scrollY; wheelWatch.t = now; }
+            else if (now - wheelWatch.t > 400) { smoothWheelBroken = true; cancelGlide(); return; }
+        } else {
+            wheelWatch.y = window.scrollY; wheelWatch.t = now;
+        }
     }
 
     e.preventDefault();
@@ -232,19 +250,24 @@ const renderLoop = (now = performance.now()) => {
         targetY = window.scrollY;
     }
 
-    handleLogoTransition(currentY);
+    // A failing scene must never stop the loop (that would freeze the smooth wheel)
+    try {
+        handleLogoTransition(currentY);
 
-    if (isIndexPage) {
-        handleSequencedScroll(currentY);
-        handleProcessScroll(currentY);
-        handleImageGrayscale(currentY);
-        handleGalleryScroll(currentY);
-    }
+        if (isIndexPage) {
+            handleSequencedScroll(currentY);
+            handleProcessScroll(currentY);
+            handleImageGrayscale(currentY);
+            handleGalleryScroll(currentY);
+        }
 
-    if (currentY > 50) {
-        mainHeader?.classList.add('scrolled');
-    } else {
-        mainHeader?.classList.remove('scrolled');
+        if (currentY > 50) {
+            mainHeader?.classList.add('scrolled');
+        } else {
+            mainHeader?.classList.remove('scrolled');
+        }
+    } catch (err) {
+        if (!renderLoop.warned) { renderLoop.warned = true; console.error('[scroll] scene error', err); }
     }
 
     if (isIndexPage || isScrollActive) {
