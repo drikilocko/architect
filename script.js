@@ -434,7 +434,7 @@ const initPreloader = () => {
 
     const PRELOADER_KEY = 'artech_marbrerie_afrique_preloader_last_shown';
     const PRELOADER_COOLDOWN = 24 * 60 * 60 * 1000;
-    const DURATION_MS = 2500;      // intro length (same as before)
+    const DURATION_MS = 500;       // count to 100% in 0.5s
     const SPLIT_MS = 1500;         // panels opening
 
     const shouldShow = () => {
