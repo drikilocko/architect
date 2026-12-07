@@ -2860,13 +2860,12 @@ if (document.readyState === 'loading') {
 
 // ===================== TESTIMONIALS (homepage) =====================
 // One testimonial per homepage project. Entries flagged `draft` (placeholder
-// copy awaiting the client's real words) are only rendered on localhost.
+// copy awaiting the client's real words) are never rendered.
 (function initTestimonials() {
     const section = document.getElementById('testimonials');
     if (!section || !Array.isArray(window.testimonialsData)) return;
 
-    const isLocal = /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) || location.protocol === 'file:';
-    const items = window.testimonialsData.filter(t => t && t.quote && (!t.draft || isLocal));
+    const items = window.testimonialsData.filter(t => t && t.quote && !t.draft);
     if (!items.length) return; // nothing publishable: section stays hidden
     section.hidden = false;
 
@@ -2877,7 +2876,6 @@ if (document.readyState === 'loading') {
     const authorEl = document.getElementById('testi-author');
     const roleEl = document.getElementById('testi-role');
     const linkEl = document.getElementById('testi-link');
-    const badgeEl = document.getElementById('testi-draft-badge');
     const fallbackImg = (window.productData && window.productData[0] && window.productData[0].image_path) || '';
 
     const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2939,7 +2937,6 @@ if (document.readyState === 'loading') {
             e.preventDefault();
             if (typeof window.openProjectModal === 'function') window.openProjectModal(t.projectId);
         };
-        badgeEl.hidden = !t.draft;
         cardEl.classList.add('is-in');
 
         restart();

@@ -17,7 +17,7 @@
 (function () {
     'use strict';
     var KEY = 'artech_lang';
-    var DICT_VERSION = '3';
+    var DICT_VERSION = '4';
     var lang = 'fr';
     try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'fr'; } catch (e) { }
 

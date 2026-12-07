@@ -741,7 +741,7 @@ window.projectList = [
 
 // ===================== TÉMOIGNAGES (section page d'accueil) =====================
 // Un témoignage par projet présenté sur la page d'accueil.
-// Textes validés par les clients. `draft: true` = brouillon (affiché en local uniquement).
+// Textes validés par les clients. `draft: true` = brouillon (jamais affiché).
 // Ils ne s'affichent qu'en local (localhost). Remplacez `quote`, `author` et `role`
 // par les vraies paroles du client, puis passez `draft` à false pour les publier.
 window.testimonialsData = [

@@ -10,7 +10,7 @@ window.I18N_EN = {
 "3 ans maximum": "3 years maximum",
 "3 ans maximum à compter du dernier contact": "3 years maximum from the last contact",
 "AMEUBLEMENT": "FURNITURE",
-"ARTECH MARBRERIE AFRIQUE s'engage à ce que la collecte et le traitement de vos données, effectués à partir du site artechafr.vercel.app, soient conformes au règlement général sur la protection des données (RGPD).": "ARTECH MARBRERIE AFRIQUE is committed to ensuring that the collection and processing of your data, carried out through the site artechafr.vercel.app, comply with the General Data Protection Regulation (GDPR).",
+"ARTECH MARBRERIE AFRIQUE s'engage à ce que la collecte et le traitement de vos données, effectués à partir de ce site, soient conformes au règlement général sur la protection des données (RGPD).": "ARTECH MARBRERIE AFRIQUE is committed to ensuring that the collection and processing of your data, carried out through this site, comply with the General Data Protection Regulation (GDPR).",
 "ARTECH Marbrerie reste disponible après la livraison pour accompagner ses clients et assurer la pérennité des réalisations.": "ARTECH Marbrerie remains available after delivery to support its clients and ensure the longevity of its work.",
 "ARTECH MARBRERIE AFRIQUE SAS s'efforce d'assurer l'exactitude des informations diffusées sur ce site. Toutefois, ARTECH MARBRERIE AFRIQUE SAS ne peut garantir l'exhaustivité ou l'absence d'erreurs dans les informations présentées. ARTECH MARBRERIE AFRIQUE SAS se réserve le droit de modifier à tout moment le contenu du site.": "ARTECH MARBRERIE AFRIQUE SAS strives to ensure the accuracy of the information published on this site. However, ARTECH MARBRERIE AFRIQUE SAS cannot guarantee that the information presented is complete or free of errors. ARTECH MARBRERIE AFRIQUE SAS reserves the right to modify the content of the site at any time.",
 "Absolument. Chaque projet est unique. Nous travaillons en étroite collaboration avec des architectes et des particuliers pour créer des pièces de mobilier, des revêtements et des structures sur mesure.": "Absolutely. Every project is unique. We work closely with architects and private clients to create bespoke furniture, cladding and structures.",
@@ -46,7 +46,6 @@ window.I18N_EN = {
 "Bianco Carrara Clair": "Bianco Carrara Light",
 "Bianco Carrara Classique": "Bianco Carrara Classic",
 "Blanc Carrare": "Carrara White",
-"Brouillon — visible en local uniquement": "Draft — visible locally only",
 "Brun chocolat rehaussé de reflets bleutés et saphir d'une grande noblesse.": "Chocolate brown enhanced by noble bluish and sapphire highlights.",
 "Brun intense et chaleureux parsemé de cristaux de calcite et de fines veines dorées.": "An intense, warm brown scattered with calcite crystals and fine golden veins.",
 "Brèche aux tons chauds de beige, miel et chocolat, idéale pour habiller des salons et réceptions de prestige.": "A breccia in warm tones of beige, honey and chocolate, ideal for prestigious living and reception rooms.",
@@ -529,4 +528,6 @@ window.I18N_EN = {
 "Demander un devis pour ce marbre": "Request a quote for this marble",
 "Écrire sur WhatsApp": "Chat on WhatsApp",
 "Rue des Filaos 03, non loin de la pharmacie Justine, Tokoin Habitat, 08 BP 81735, Lomé — Togo.": "Rue des Filaos 03, near Justine pharmacy, Tokoin Habitat, 08 BP 81735, Lomé — Togo.",
+"s'engage à ce que la collecte et le traitement de vos données, effectués à partir de ce site, soient conformes au": "is committed to ensuring that the collection and processing of your data, carried out through this site, comply with the",
+"Ce site utilise des cookies techniques strictement nécessaires au fonctionnement du site. Aucun cookie de publicité ou de suivi tiers n'est déposé sans votre consentement préalable.": "This site uses only the technical cookies strictly necessary for it to function. No third-party advertising or tracking cookies are placed without your prior consent.",
 };
