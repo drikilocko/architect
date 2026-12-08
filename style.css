@@ -8184,6 +8184,19 @@ body::before {
     padding-top: clamp(40px, 7vh, 90px);
 }
 
+/* Invisible one-time layout of the project view (script.js: prewarmProjectModal) */
+.project-modal.pm-prewarm,
+.project-modal.pm-prewarm * {
+    transition: none !important;
+    animation: none !important;
+}
+
+.project-modal.pm-prewarm {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 /* ===================== PROJECT PAGE: IMMERSIVE OPEN / CLOSE (FLIP ghost) ===================== */
 #pm-flip-backdrop {
     position: fixed;

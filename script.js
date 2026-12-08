@@ -1469,8 +1469,11 @@ const openProjectModalNow = (id, pmFlipSource) => {
     };
     const afterLanding = () => {
         if (row.dataset.buildToken !== buildToken || !projectModalEl.classList.contains('active')) return;
-        detailsEl.innerHTML = data.details || '';
         if (deferRest) finishBuild();
+        // Separate task: the long folded text never adds to the gallery build
+        setTimeout(() => {
+            if (row.dataset.buildToken === buildToken && projectModalEl.classList.contains('active')) detailsEl.innerHTML = data.details || '';
+        }, 120);
     };
     if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row, afterLanding);
     else setTimeout(afterLanding, 450); // after the view's own 0.4s fade-in
@@ -1522,6 +1525,48 @@ const openProjectModalNow = (id, pmFlipSource) => {
     if (pmFlip.busy) setTimeout(startVideos, 800); else startVideos();
 };
 
+
+// ===================== PROJECT VIEW PRE-WARM =====================
+// The very first opening of the project view paid a one-time cost on phones
+// (first layout of its fonts and texts: up to ~150 ms of frozen photo). Once the
+// page is idle after loading, the view is filled and laid out once, invisibly,
+// then emptied again: the first real click is then as fluid as the next ones.
+(function prewarmProjectModal() {
+    const modal = document.getElementById('project-modal');
+    if (!modal) return;
+    const run = () => {
+        if (modal.classList.contains('active') || !window.projectData) return;
+        const key = Object.keys(window.projectData)[0];
+        const data = key && window.projectData[key];
+        if (!data) return;
+        const row = document.getElementById('modal-media-row');
+        const ids = ['modal-project-name', 'modal-project-desc', 'modal-project-subtitle', 'modal-project-details-text', 'modal-project-number', 'modal-project-category'];
+        const els = ids.map(i => document.getElementById(i));
+        if (!row || els.some(e => !e)) return;
+        modal.classList.add('pm-prewarm');
+        row.innerHTML = (data.gallery || []).slice(0, 6).map(() => '<div class="pm-media-card"><img alt=""></div>').join('');
+        els[0].textContent = data.name || '';
+        els[1].textContent = data.desc || '';
+        els[2].textContent = data.subtitle || '';
+        els[3].innerHTML = data.details || '';
+        els[4].textContent = '01 / 01';
+        els[5].textContent = data.category || '';
+        modal.classList.add('active');
+        void modal.offsetHeight;
+        modal.getBoundingClientRect();
+        modal.classList.remove('active');
+        row.innerHTML = '';
+        els.forEach(e => { e.textContent = ''; });
+        void modal.offsetHeight;
+        modal.classList.remove('pm-prewarm');
+    };
+    const schedule = () => {
+        if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2500 });
+        else setTimeout(run, 1200);
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+})();
 
 // ===================== PROJECT PAGE: IMMERSIVE OPEN / CLOSE (FLIP ghost) =====================
 // Projects page only: the card photo grows into the first photo of the project
