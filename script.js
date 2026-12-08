@@ -1774,7 +1774,7 @@ function pmFlipClose() {
 
     requestAnimationFrame(() => {
         backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, delay: 180, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
-        flipRun(g, f, 'out', 620).then(() => {
+        flipRun(g, f, 'out', 620, PM_OPEN_EASE).then(() => {
             src.img.style.visibility = '';
             return g.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
         }).catch(() => { }).then(() => {
