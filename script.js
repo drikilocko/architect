@@ -3256,40 +3256,40 @@ if (document.readyState === 'loading') {
     window.addEventListener('pageshow', () => document.documentElement.classList.remove('is-navigating'));
 })();
 
-// ===================== "← ACCUEIL" BUTTON (only when arriving from the homepage) =====================
-// Shown top-left on a secondary page reached directly from the homepage, with
-// the snake border. Navigating on to another page: the referrer is no longer
-// the homepage, so the button is not shown there.
+// ===================== "← RETOUR" BUTTON (every page except the homepage) =====================
+// Shown top-left on every secondary page, with the snake border. Click = go
+// back to the previous page; with no previous page on this site (link opened
+// directly), it falls back to the homepage.
 (function initBackHomeButton() {
     if (document.body.classList.contains('home')) return;
     const logo = document.querySelector('.nav-logo, .logo a');
     const homeUrl = new URL(logo ? logo.getAttribute('href') || '../' : '../', location.href);
-    let fromHome = false;
+    const norm = (p) => p.replace(/index\.html$/, '');
+    let fromSite = false, fromHome = false;
     try {
         if (document.referrer) {
             const ref = new URL(document.referrer);
-            const norm = (p) => p.replace(/index\.html$/, '');
-            fromHome = ref.origin === location.origin && norm(ref.pathname) === norm(homeUrl.pathname);
+            fromSite = ref.origin === location.origin;
+            fromHome = fromSite && norm(ref.pathname) === norm(homeUrl.pathname);
         }
     } catch (e) { }
-    if (!fromHome) return;
 
     const btn = document.createElement('a');
     btn.className = 'back-home';
     btn.href = homeUrl.pathname;
-    btn.setAttribute('aria-label', "Retour à l'accueil");
+    btn.setAttribute('aria-label', 'Retour');
     btn.innerHTML = '<span class="back-home-pill">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' +
-        '<span>Accueil</span></span>';
+        '<span>Retour</span></span>';
     document.body.appendChild(btn);
 
-    // Going back home = return to the exact scroll position the visitor left.
-    // history.back() restores the homepage as it was (bfcache when available);
-    // the flag tells the homepage to restore its saved position otherwise.
+    // history.back() restores the previous page as it was (bfcache when
+    // available); when that page is the homepage, the flag also tells it to
+    // restore its saved scroll position.
     btn.addEventListener('click', (e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        try { sessionStorage.setItem(HOME_RETURN_KEY, '1'); } catch (err) { }
-        if (window.history.length > 1) {
+        if (fromHome) { try { sessionStorage.setItem(HOME_RETURN_KEY, '1'); } catch (err) { } }
+        if (fromSite && window.history.length > 1) {
             e.preventDefault();
             document.documentElement.classList.add('is-navigating');
             history.back();
