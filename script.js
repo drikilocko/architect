@@ -1414,12 +1414,12 @@ const openProjectModalNow = (id, pmFlipSource) => {
         return `<div class="pm-media-card" onclick="openProjectLightbox(${id}, ${index})"><img src="${thumb}" data-full="${src}" alt="Média Projet ARTECH MARBRERIE AFRIQUE" ${eager ? (index === 0 ? 'fetchpriority="high"' : '') : 'loading="lazy"'} decoding="async" onerror="if(this.src.indexOf('projet-thumbs')>-1){this.src=this.dataset.full}else{this.onerror=null;this.src='${fallback}'}"></div>`;
     });
     const cardsHtml = cardList.join('');
-    // Animated opening: only the cards visible on screen are built at the click,
-    // so the main thread stays free and the photo starts its trip on the very
-    // next frame. The rest of the gallery and the endless-loop clones are added
-    // once the photo has landed (finishBuild below).
-    const FIRST_CARDS = 4;
-    const deferRest = !!pmFlipSource && cardList.length > FIRST_CARDS;
+    // Only the cards visible on screen are built at the click, so the main
+    // thread stays free and the opening animation starts on the very next
+    // frame. The rest of the gallery and the endless-loop clones are added once
+    // the opening is over (finishBuild below).
+    const FIRST_CARDS = 6;
+    const deferRest = cardList.length > FIRST_CARDS;
     const buildToken = String(Date.now()) + Math.random();
     row.dataset.buildToken = buildToken;
     row.innerHTML = deferRest ? cardList.slice(0, FIRST_CARDS).join('') : cardsHtml;
@@ -1427,7 +1427,10 @@ const openProjectModalNow = (id, pmFlipSource) => {
     nameEl.textContent = data.name || 'Projet sans nom';
     descEl.textContent = data.desc;
     subtitleEl.textContent = (data.subtitle && data.subtitle !== data.name) ? data.subtitle : '';
-    detailsEl.innerHTML = data.details || '';
+    // The long "En savoir plus" text is folded away at first; laying it out the
+    // first time costs a few hundred ms on phones, so it is filled once the
+    // opening animation is over (afterLanding below).
+    detailsEl.innerHTML = '';
 
     const totalProjects = Object.keys(window.projectData || {}).length;
     const currentIndex = String(id).padStart(2, '0');
@@ -1464,8 +1467,13 @@ const openProjectModalNow = (id, pmFlipSource) => {
         }
         startVideos();
     };
-    if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row, deferRest ? finishBuild : null);
-    else if (deferRest) finishBuild();
+    const afterLanding = () => {
+        if (row.dataset.buildToken !== buildToken || !projectModalEl.classList.contains('active')) return;
+        detailsEl.innerHTML = data.details || '';
+        if (deferRest) finishBuild();
+    };
+    if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row, afterLanding);
+    else setTimeout(afterLanding, 450); // after the view's own 0.4s fade-in
 
     const arrowLeft = row.parentElement.querySelector('.pm-arrow-left');
     const arrowRight = row.parentElement.querySelector('.pm-arrow-right');
