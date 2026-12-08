@@ -2998,6 +2998,49 @@ if (document.readyState === 'loading') {
 // ===================== HERO MARBLE SLIDER (square under the socials) =====================
 // Cycles through every marble & granite of "Nos Marbres" (window.productData),
 // alternating the two families, using light 240px WebP thumbnails.
+// ===================== HERO: SQUARE ALIGNED ON THE BUTTONS / BUTTONS AS WIDE AS "MONUMENT" =====================
+// Large screens: the marble square spans exactly the two CTA buttons (same top,
+// same bottom), whatever the screen height. Phones: both buttons take the width
+// of the word "MONUMENT". Measured with offsets, so the intro transforms never
+// skew the result.
+(function initHeroAlign() {
+    const stack = document.querySelector('.hero-left-stack');
+    const consult = document.querySelector('.hero-left-stack .btn-consult');
+    const marbres = document.querySelector('.hero-left-stack .btn-marbres');
+    const widget = document.querySelector('.hero-right-widget');
+    const square = widget && widget.querySelector('.slider-square');
+    if (!stack || !consult || !marbres) return;
+    const word = Array.from(stack.querySelectorAll('.hero-left-list > span')).pop();
+    const docTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+    const mobile = window.matchMedia('(max-width: 768px)');
+    const run = () => {
+        if (mobile.matches) {
+            if (square) { square.style.width = square.style.height = ''; }
+            if (widget) widget.style.bottom = '';
+            if (word && word.offsetWidth) stack.style.setProperty('--hero-btn-w', word.offsetWidth + 'px');
+            return;
+        }
+        stack.style.removeProperty('--hero-btn-w');
+        if (!square || !widget) return;
+        const top = docTop(consult);
+        const bottom = docTop(marbres) + marbres.offsetHeight;
+        const h = Math.round(bottom - top);
+        if (h < 40) return;
+        square.style.width = square.style.height = h + 'px';
+        const delta = (docTop(square) + square.offsetHeight) - bottom;
+        if (Math.abs(delta) > 0.5) {
+            const cur = parseFloat(getComputedStyle(widget).bottom) || 0;
+            widget.style.bottom = (cur + delta) + 'px';
+        }
+    };
+    run();
+    window.addEventListener('load', run);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+    let t;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(run, 120); }, { passive: true });
+    document.addEventListener('artech:langchange', () => requestAnimationFrame(run));
+})();
+
 (function initHeroMarbleSlider() {
     const box = document.getElementById('hero-marble-slider');
     if (!box || !Array.isArray(window.productData) || !window.productData.length) return;

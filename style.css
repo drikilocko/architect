@@ -5564,6 +5564,33 @@ body.loaded .hero-left-stack .btn-marbres {
         padding: 12px 26px;
         font-size: 0.75rem;
     }
+
+    /* Phones: both CTAs exactly as wide as the word "MONUMENT" (width measured
+       in script.js → --hero-btn-w), smaller and lighter */
+    .hero-left-stack .hero-center-action {
+        width: var(--hero-btn-w, auto);
+        gap: 9px;
+    }
+
+    .hero-left-stack .btn-callnow.btn-consult,
+    .hero-left-stack .btn-callnow.btn-marbres {
+        width: 100%;
+        min-width: 0;
+        padding: 4px 4px 4px 16px;
+        gap: 10px;
+        font-size: 0.62rem;
+        letter-spacing: 1.8px;
+    }
+
+    .hero-left-stack .btn-ico {
+        width: 30px;
+        height: 30px;
+    }
+
+    .hero-left-stack .btn-ico svg {
+        width: 14px;
+        height: 14px;
+    }
 }
 
 /* ===================== PREMIUM TYPOGRAPHY =====================
