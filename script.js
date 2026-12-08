@@ -399,52 +399,14 @@ window.addEventListener('load', () => {
             );
         }
 
-        // Section 06 (Contact "VOTRE PROJET") - scroll-linked entrance.
-        // The white panel rises over the marble gallery as a slightly inset card
-        // with rounded top corners and widens to full width, while the gallery
-        // behind it dims; the title, then the info and form, fade up with the
-        // scroll. Everything is scrubbed (follows the finger / wheel), so nothing
-        // pops in or snaps, in both directions.
+        // Section 06 (Contact "VOTRE PROJET") - scroll-linked entrance: the title,
+        // then the info and form, fade up with the scroll (scrubbed: follows the
+        // finger / wheel, so nothing pops in or snaps, in both directions).
         const contactSection = document.querySelector('.contact-section');
         const contactHeader = document.querySelector('.contact-section .section-title-wrapper');
         const contactInfo = document.querySelector('.contact-info-minimal');
         const contactForm = document.querySelector('.contact-form-container');
-        const gallerySticky = document.querySelector('.marbre-gallery-section .gallery-sticky-wrapper');
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (contactSection && !reduceMotion) {
-            const isSmall = window.innerWidth < 768;
-            const inset = isSmall ? 3 : 5;
-            const radius = isSmall ? 22 : 36;
-            gsap.fromTo(contactSection,
-                { clipPath: `inset(0% ${inset}% 0% ${inset}% round ${radius}px ${radius}px 0px 0px)` },
-                {
-                    clipPath: 'inset(0% 0% 0% 0% round 0px 0px 0px 0px)',
-                    ease: 'none',
-                    scrollTrigger: {
-                        trigger: contactSection,
-                        start: 'top bottom',
-                        end: 'top 25%',
-                        scrub: 0.6
-                    }
-                }
-            );
-            if (gallerySticky) {
-                gsap.fromTo(gallerySticky,
-                    { opacity: 1 },
-                    {
-                        opacity: 0.35,
-                        ease: 'none',
-                        scrollTrigger: {
-                            trigger: contactSection,
-                            start: 'top bottom',
-                            end: 'top top',
-                            scrub: 0.6
-                        }
-                    }
-                );
-            }
-        }
 
         if (contactHeader && !reduceMotion) {
             gsap.fromTo(contactHeader,
