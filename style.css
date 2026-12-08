@@ -7786,7 +7786,7 @@ html.is-navigating body {
     color: var(--text-color);
     opacity: 0;
     transform: translateY(-8px);
-    transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+    transition: opacity 0.2s ease, transform 0.2s ease;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
