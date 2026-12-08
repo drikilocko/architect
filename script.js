@@ -1758,6 +1758,13 @@ function pmFlipClose() {
     f.imageSmall.filter = getComputedStyle(src.img).filter;
     src.img.style.visibility = 'hidden';
     card.classList.add('is-flip-target');
+    // Only the cards on screen fade out (not the ~60 off-screen loop clones)
+    const rowBox = row.getBoundingClientRect();
+    row.querySelectorAll('.pm-media-card').forEach(c => {
+        if (c === card) return;
+        const rc = c.getBoundingClientRect();
+        if (rc.right > rowBox.left && rc.left < rowBox.right) c.classList.add('flip-out');
+    });
     modal.classList.remove('pm-flip-entering');
     modal.classList.add('pm-flip-closing');
     document.documentElement.classList.add('pm-flip-run');
@@ -1775,6 +1782,7 @@ function pmFlipClose() {
             closeProjectModalNow();
             modal.classList.remove('pm-flip-closing');
             card.classList.remove('is-flip-target');
+            row.querySelectorAll('.pm-media-card.flip-out').forEach(c => c.classList.remove('flip-out'));
             void modal.offsetWidth;
             modal.classList.remove('pm-flip-instant');
             flipReset(g);

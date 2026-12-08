@@ -8261,7 +8261,7 @@ html.pm-flip-run #pm-flip-layer .flip-ghost {
 
 .project-modal.pm-flip-closing .pm-header,
 .project-modal.pm-flip-closing .pm-subtitle,
-.project-modal.pm-flip-closing .pm-media-card,
+.project-modal.pm-flip-closing .pm-media-card.flip-out,
 .project-modal.pm-flip-closing .pm-arrow,
 .project-modal.pm-flip-closing .pm-footer,
 .project-modal.pm-flip-closing .pm-details {
