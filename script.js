@@ -406,11 +406,10 @@ window.addEventListener('load', () => {
 
         if (contactHeader) {
             gsap.fromTo(contactHeader,
-                { opacity: 0, y: 40 },
+                { opacity: 0 },
                 {
                     opacity: 1,
-                    y: 0,
-                    duration: 0.9,
+                    duration: 0.1,
                     ease: "power2.out",
                     scrollTrigger: {
                         trigger: '.contact-section',
@@ -423,12 +422,11 @@ window.addEventListener('load', () => {
 
         if (contactInfo && contactForm) {
             gsap.fromTo([contactInfo, contactForm],
-                { opacity: 0, y: 35 },
+                { opacity: 0 },
                 {
                     opacity: 1,
-                    y: 0,
-                    duration: 0.9,
-                    stagger: 0.2,
+                    duration: 0.1,
+                    stagger: 0.05,
                     ease: "power2.out",
                     scrollTrigger: {
                         trigger: '.contact-centered-wrapper',
