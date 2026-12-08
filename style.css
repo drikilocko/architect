@@ -5761,10 +5761,14 @@ h1, h2, h3,
 /* ===================== TESTIMONIALS SECTION ===================== */
 .testimonials-section {
     position: relative;
-    z-index: 30;
+    z-index: 31;
     background: #fff;
     padding: clamp(80px, 14vh, 160px) clamp(24px, 5vw, 80px);
+    /* clip sideways only: the card's shadow may spill softly onto the
+       white contact section below instead of being cut by a hard line */
     overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
 }
 
 .testimonials-section[hidden] {
@@ -8147,13 +8151,6 @@ body::before {
 
 .contact-section {
     padding-bottom: clamp(40px, 7vh, 90px);
-    /* No hard square top edge: the white fades in from transparent, so the
-       testimonial card's shadow (and the site background) melt into it
-       instead of being cut by a straight line. */
-    background: linear-gradient(to bottom,
-            rgba(255, 255, 255, 0) 0,
-            rgba(255, 255, 255, 0.85) clamp(70px, 10vh, 130px),
-            #fff clamp(140px, 20vh, 240px));
 }
 
 .faq-section {
