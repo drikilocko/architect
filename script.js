@@ -1400,7 +1400,7 @@ const openProjectModalNow = (id, pmFlipSource) => {
     const isInProjectSubfolder = /\/projet\/|\/services\/|\/marbres\/|\/contact\//.test(path);
     const assetPrefix = isInProjectSubfolder ? '../' : '';
 
-    const cardsHtml = data.gallery.map((item, index) => {
+    const cardList = data.gallery.map((item, index) => {
         const src = item.file_path.startsWith('http') ? item.file_path : assetPrefix + item.file_path;
         const fallback = assetPrefix + 'projet/1.jpg';
         if (item.type === 'video') {
@@ -1412,8 +1412,17 @@ const openProjectModalNow = (id, pmFlipSource) => {
         const thumb = item.file_path.startsWith('http') ? src : assetPrefix + window.projectThumb(item.file_path);
         const eager = index < 3;
         return `<div class="pm-media-card" onclick="openProjectLightbox(${id}, ${index})"><img src="${thumb}" data-full="${src}" alt="Média Projet ARTECH MARBRERIE AFRIQUE" ${eager ? (index === 0 ? 'fetchpriority="high"' : '') : 'loading="lazy"'} decoding="async" onerror="if(this.src.indexOf('projet-thumbs')>-1){this.src=this.dataset.full}else{this.onerror=null;this.src='${fallback}'}"></div>`;
-    }).join('');
-    row.innerHTML = cardsHtml;
+    });
+    const cardsHtml = cardList.join('');
+    // Animated opening: only the cards visible on screen are built at the click,
+    // so the main thread stays free and the photo starts its trip on the very
+    // next frame. The rest of the gallery and the endless-loop clones are added
+    // once the photo has landed (finishBuild below).
+    const FIRST_CARDS = 4;
+    const deferRest = !!pmFlipSource && cardList.length > FIRST_CARDS;
+    const buildToken = String(Date.now()) + Math.random();
+    row.dataset.buildToken = buildToken;
+    row.innerHTML = deferRest ? cardList.slice(0, FIRST_CARDS).join('') : cardsHtml;
 
     nameEl.textContent = data.name || 'Projet sans nom';
     descEl.textContent = data.desc;
@@ -1435,8 +1444,28 @@ const openProjectModalNow = (id, pmFlipSource) => {
 
     initModalSlider(row);
     // Always start on image 1, and loop endlessly (end -> start -> end...)
-    setupModalInfiniteLoop(row, cardsHtml);
-    if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row);
+    if (deferRest) {
+        row.dataset.loopWidth = '';
+        row.style.scrollSnapType = 'none';
+        row.scrollLeft = 0;
+        requestAnimationFrame(() => { row.style.scrollSnapType = ''; });
+    } else {
+        setupModalInfiniteLoop(row, cardsHtml);
+    }
+    const finishBuild = () => {
+        if (row.dataset.buildToken !== buildToken || !projectModalEl.classList.contains('active')) return;
+        const keep = row.scrollLeft;
+        row.insertAdjacentHTML('beforeend', cardList.slice(FIRST_CARDS).join(''));
+        setupModalInfiniteLoop(row, cardsHtml);
+        if (keep > 0.5) {
+            row.style.scrollSnapType = 'none';
+            row.scrollLeft += keep;
+            requestAnimationFrame(() => { row.style.scrollSnapType = ''; });
+        }
+        startVideos();
+    };
+    if (pmFlipSource) pmFlipOpen(pmFlipSource, projectModalEl, row, deferRest ? finishBuild : null);
+    else if (deferRest) finishBuild();
 
     const arrowLeft = row.parentElement.querySelector('.pm-arrow-left');
     const arrowRight = row.parentElement.querySelector('.pm-arrow-right');
@@ -1481,6 +1510,7 @@ const openProjectModalNow = (id, pmFlipSource) => {
         });
     }
     };
+    if (deferRest) return; // started by finishBuild, once the whole gallery exists
     if (pmFlip.busy) setTimeout(startVideos, 800); else startVideos();
 };
 
@@ -1544,7 +1574,8 @@ function pmFlipGhost() {
     return pmFlip.ghost;
 }
 
-// Click-time: ghost sits exactly on the card, backdrop fade begins (smooth, long)
+// Click-time: the ghost sits exactly on the card. The backdrop does NOT start
+// here: it fades in together with the photo's trip (pmFlipOpen), same clock.
 function pmFlipPrime(source) {
     pmFlip.busy = true;
     pmFlip.phase = 'opening';
@@ -1558,7 +1589,7 @@ function pmFlipPrime(source) {
     source.img.style.visibility = 'hidden';
     const backdrop = pmFlipBackdrop();
     backdrop.getAnimations().forEach(a => a.cancel());
-    pmFlip.bd = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.33, 0, .2, 1)', fill: 'both' });
+    pmFlip.bd = null;
     return true;
 }
 
@@ -1572,9 +1603,15 @@ function pmFlipUnprime(source, modal) {
     pmFlip.phase = null;
 }
 
-function pmFlipOpen(source, modal, row) {
+// Opening trip: smooth at both ends (gentle start, long soft landing), and the
+// backdrop darkens on the same clock as the photo grows.
+const PM_OPEN_MS = 680;
+const PM_OPEN_EASE = 'cubic-bezier(.45, 0, .15, 1)';
+
+function pmFlipOpen(source, modal, row, onLanded) {
+    const landed = () => { if (onLanded) setTimeout(onLanded, 0); };
     const card = pmFlipTargetCard(row);
-    if (!card) { pmFlipUnprime(source, modal); return; }
+    if (!card) { pmFlipUnprime(source, modal); landed(); return; }
     const cardImg = card.querySelector('img');
     pmFlip.busy = true;
     pmFlip.phase = 'opening';
@@ -1604,9 +1641,11 @@ function pmFlipOpen(source, modal, row) {
         const r = c.getBoundingClientRect();
         if (r.right > rowBox.left && r.left < rowBox.right) c.classList.add('flip-rise');
     });
-    const bd = pmFlip.bd || pmFlipBackdrop().animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.33, 0, .2, 1)', fill: 'both' });
-    // Shorter trip with a decisive landing (no long crawl at the end)
-    flipRun(g, f, 'in', 720).then(() => {
+    const bdEl = pmFlipBackdrop();
+    bdEl.getAnimations().forEach(a => a.cancel());
+    const bd = bdEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(PM_OPEN_MS * 0.85), easing: PM_OPEN_EASE, fill: 'both' });
+    pmFlip.bd = bd;
+    flipRun(g, f, 'in', PM_OPEN_MS, PM_OPEN_EASE).then(() => {
         // Hand-over: the real photo appears UNDER the ghost, then the ghost fades away.
         // The backdrop stays until its fade is complete, so the black never "pops".
         modal.classList.remove('pm-flip-opening');
@@ -1621,7 +1660,9 @@ function pmFlipOpen(source, modal, row) {
         g.ghost.getAnimations().forEach(a => a.cancel());
         pmFlip.busy = false;
         pmFlip.phase = null;
-        if (pmFlip.pendingClose) { pmFlip.pendingClose = false; closeProjectModal(); }
+        if (pmFlip.pendingClose) { pmFlip.pendingClose = false; closeProjectModal(); return; }
+        // The rest of the gallery is built now that nothing is moving
+        landed();
     });
     setTimeout(() => modal.classList.remove('pm-flip-entering'), 1450);
 }
