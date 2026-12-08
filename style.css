@@ -7919,7 +7919,15 @@ body.collection-stuck .back-home {
 body::before {
     content: "";
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    /* Fixed height = the tallest viewport (browser bars hidden). With inset: 0
+       the layer followed the iOS / Android address bar as it shows and hides,
+       so the cover image was rescaled ("stretched") on every scroll direction
+       change. A constant height keeps it perfectly still. */
+    height: 100vh;
+    height: 100lvh;
     z-index: -1;
     background-image: var(--bg-global);
     background-size: cover;
