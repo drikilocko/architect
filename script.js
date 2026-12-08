@@ -3329,10 +3329,13 @@ if (document.readyState === 'loading') {
     document.body.appendChild(a);
     // Hidden on the first section of the page (the hero already has its
     // contact icons); shown once the visitor has scrolled past most of it.
-    const first = document.querySelector('main section, section, .hero');
+    // The homepage hero stays pinned while the page scrolls, so its own height
+    // is no guide: the button appears when the NEXT section reaches mid-screen.
+    const sections = Array.from(document.querySelectorAll('section')).filter(el => !el.parentElement.closest('section') && el.offsetParent !== null);
+    const next = sections[1] || null;
     const update = () => {
-        const limit = first ? Math.max(120, first.offsetTop + first.offsetHeight * 0.6) : 200;
-        a.classList.toggle('is-shown', window.scrollY > limit);
+        const shown = next ? next.getBoundingClientRect().top < window.innerHeight * 0.5 : window.scrollY > 200;
+        a.classList.toggle('is-shown', shown);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
