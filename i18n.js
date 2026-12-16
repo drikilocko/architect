@@ -16,6 +16,13 @@
    ===================================================================== */
 (function () {
     'use strict';
+    if (location.hostname === 'artechmarbrerieafrica.com' || location.hostname === 'www.artechmarbrerieafrica.com') {
+        document.documentElement.classList.add('repair-mode');
+        var repairStyle = document.createElement('style');
+        repairStyle.textContent = 'html.repair-mode,html.repair-mode body{width:100%;height:100%;margin:0;background:#fff!important;overflow:hidden!important}html.repair-mode body>*{display:none!important}';
+        document.head.appendChild(repairStyle);
+    }
+
     var KEY = 'artech_lang';
     var DICT_VERSION = '5';
     var lang = 'fr';
